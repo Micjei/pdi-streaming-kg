@@ -21,7 +21,10 @@ class Settings:
 
     llm_base_url: str = _env("LLM_BASE_URL", "http://localhost:11434")
     llm_model: str = _env("LLM_MODEL", "qwen2.5:7b")
-    prompt_version: str = _env("PROMPT_VERSION", "v1")
+    # The prompt version is defined in pipeline/llm.py (PROMPT_VERSION), next to the prompt itself.
+
+    # Writer: max facts per Neo4j transaction
+    writer_batch_size: int = int(_env("WRITER_BATCH_SIZE", "100"))
 
     # Topic names
     topic_chunks: str = "chunks"

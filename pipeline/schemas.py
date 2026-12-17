@@ -52,10 +52,13 @@ class RawFactsMessage(BaseModel):
     report_id: str
     chunk_id: str
     source_url: str
+    title: str = ""
     model: str
     prompt_version: str
     chunk_text: str              # needed by the validator to check evidence quotes
-    facts: list[ExtractedFact]
+    facts: list[ExtractedFact] = []
+    parse_error: str | None = None   # set when the LLM output could not be parsed
+    raw_output: str | None = None    # original LLM output, only kept when parsing failed
     from_cache: bool
     llm_latency_ms: float | None = None
 
@@ -66,18 +69,22 @@ class ValidFact(BaseModel):
     subject_id: str
     subject_name: str
     subject_type: EntityType
+    subject_attack_id: str | None = None
     predicate: Predicate
     object_id: str
     object_name: str
     object_type: EntityType
+    object_attack_id: str | None = None
     quote: str
     confidence: float
     # provenance
     report_id: str
+    report_title: str = ""
     chunk_id: str
     source_url: str
     model: str
     prompt_version: str
+    rules_version: str
 
 
 class RejectedFact(BaseModel):
@@ -87,4 +94,5 @@ class RejectedFact(BaseModel):
     chunk_id: str
     model: str
     prompt_version: str
+    rules_version: str
     fact: dict                   # the original (possibly malformed) fact

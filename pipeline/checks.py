@@ -61,8 +61,36 @@ GENERIC_NAMES = {
 }
 
 
+_SECTOR_SYNONYMS = {
+    "government": "Government Facilities", "government facility": "Government Facilities",
+    "healthcare": "Healthcare and Public Health", "health care": "Healthcare and Public Health",
+    "healthcare and public health sector": "Healthcare and Public Health",
+    "financial": "Financial Services", "finance": "Financial Services", "banking": "Financial Services",
+    "it": "Information Technology", "technology": "Information Technology",
+    "manufacturing": "Critical Manufacturing", "defense": "Defense Industrial Base",
+    "transportation": "Transportation Systems", "water": "Water and Wastewater",
+    "telecommunication": "Telecommunications", "telecom": "Telecommunications",
+}
+
+_COUNTRY_SYNONYMS = {
+    "prc": "China", "people's republic of china": "China",
+    "russian federation": "Russia",
+    "dprk": "North Korea", "democratic people's republic of korea": "North Korea",
+    "islamic republic of iran": "Iran",
+    "us": "United States", "u.s.": "United States", "usa": "United States",
+    "united states of america": "United States",
+    "uk": "United Kingdom", "u.k.": "United Kingdom",
+}
+
+
 def canonical_sector(name: str) -> str | None:
-    return _SECTORS.get(name.strip().casefold())
+    key = name.strip().casefold().removesuffix(" sector").removesuffix(" sectors")
+    return _SECTORS.get(key) or _SECTOR_SYNONYMS.get(key)
+
+
+def canonical_country(name: str) -> str:
+    key = name.strip().translate(_QUOTE_CHARS).casefold()
+    return _COUNTRY_SYNONYMS.get(key, name.strip())
 
 
 def is_generic(name: str) -> bool:
