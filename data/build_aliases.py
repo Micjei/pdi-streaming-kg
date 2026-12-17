@@ -56,7 +56,9 @@ def attack_id(obj: dict) -> str | None:
 
 
 def build(bundle: dict) -> tuple[dict, list, Counter, str]:
-    aliases: dict[str, dict] = {}
+    """Aliases are grouped by entity type: "Snake" the malware and "Snake" (alias of the group Turla)
+    are different entities, so a lookup must always include the type."""
+    aliases: dict[str, dict[str, dict]] = {etype: {} for etype, _ in TYPE_MAP.values()}
     conflicts: list[dict] = []
     counts: Counter = Counter()
     version = ""
@@ -77,9 +79,9 @@ def build(bundle: dict) -> tuple[dict, list, Counter, str]:
             names.add(aid)  # e.g. "G0007", "S0154", "T1059.001"
         for name in names:
             key = normalize_name(name)
-            existing = aliases.get(key)
+            existing = aliases[etype].get(key)
             if existing is None:
-                aliases[key] = entry
+                aliases[etype][key] = entry
             elif existing["attack_id"] != aid:
                 # same alias used for two different entities -> keep the first, report it
                 conflicts.append({"alias": name, "kept": existing, "dropped": entry})
@@ -99,9 +101,10 @@ def main() -> None:
 
     print(f"ATT&CK version {version}")
     print("entities:", dict(counts))
-    print(f"aliases: {len(aliases)}, conflicts: {len(conflicts)}")
-    for key in ["apt28", "fancy bear", "lazarus group", "cobalt strike", "powershell", "t1059.001"]:
-        print(f"  {key!r:>16} -> {aliases.get(key)}")
+    print("aliases per type:", {t: len(a) for t, a in aliases.items()}, f"conflicts: {len(conflicts)}")
+    for etype, key in [("ThreatActor", "fancy bear"), ("ThreatActor", "snake"), ("Malware", "snake"),
+                       ("Tool", "cobalt strike"), ("Malware", "cobalt strike"), ("Technique", "t1059.001")]:
+        print(f"  {etype:>11} {key!r:>16} -> {aliases[etype].get(key)}")
     print(f"written to {OUT}")
 
 

@@ -14,12 +14,22 @@ EntityType = Literal[
 ]
 Predicate = Literal["USES", "EXPLOITS", "TARGETS", "ATTRIBUTED_TO"]
 
+# Allowed (subject_type, object_type) pairs for each predicate.
+# Shared by the prompt (so the LLM knows the rules) and the validator (which enforces them).
+ALLOWED_TYPES: dict[str, set[tuple[str, str]]] = {
+    "USES": {(s, o) for s in ("ThreatActor", "Malware", "Tool") for o in ("Malware", "Tool", "Technique")},
+    "EXPLOITS": {(s, "Vulnerability") for s in ("ThreatActor", "Malware", "Tool")},
+    "TARGETS": {(s, o) for s in ("ThreatActor", "Malware") for o in ("Sector", "Country")},
+    "ATTRIBUTED_TO": {("ThreatActor", "Country"), ("Malware", "ThreatActor"), ("Tool", "ThreatActor")},
+}
+
 
 class Chunk(BaseModel):
     report_id: str
     chunk_id: str
     seq: int
     source_url: str
+    title: str = ""
     text: str
 
 
