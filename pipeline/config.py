@@ -1,0 +1,38 @@
+"""Central configuration read from environment variables.
+
+Defaults target local development on the host (services exposed by docker compose).
+Inside containers, docker-compose.yml overrides them (e.g. kafka:9092 instead of localhost:29092).
+"""
+import os
+from dataclasses import dataclass
+
+
+def _env(name: str, default: str) -> str:
+    return os.environ.get(name, default)
+
+
+@dataclass(frozen=True)
+class Settings:
+    kafka_bootstrap: str = _env("KAFKA_BOOTSTRAP", "localhost:29092")
+    neo4j_uri: str = _env("NEO4J_URI", "bolt://localhost:7687")
+    neo4j_user: str = _env("NEO4J_USER", "neo4j")
+    neo4j_password: str = _env("NEO4J_PASSWORD", "pdipassword")
+    redis_url: str = _env("REDIS_URL", "redis://localhost:6379/0")
+
+    llm_base_url: str = _env("LLM_BASE_URL", "http://localhost:11434")
+    llm_model: str = _env("LLM_MODEL", "qwen2.5:7b")
+    prompt_version: str = _env("PROMPT_VERSION", "v1")
+
+    # Topic names
+    topic_chunks: str = "chunks"
+    topic_raw_facts: str = "raw-facts"
+    topic_valid_facts: str = "valid-facts"
+    topic_dlq: str = "dlq"
+
+    # Consumer group names (one per pipeline stage)
+    group_extractor: str = "extractor"
+    group_validator: str = "validator"
+    group_writer: str = "writer"
+
+
+settings = Settings()
