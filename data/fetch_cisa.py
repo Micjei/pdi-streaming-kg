@@ -24,9 +24,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pipeline.ids import report_id  # noqa: E402
 
 BASE = "https://www.cisa.gov"
-# Listing filtered to "Cybersecurity Advisory" type (in-depth threat reports)
-LISTING = BASE + "/news-events/cybersecurity-advisories?f%5B0%5D=advisory_type%3A94&page={page}"
-ADVISORY_RE = re.compile(r'href="(/news-events/cybersecurity-advisories/(aa\d{2}-\d{3}[a-z]))"', re.I)
+# The HTML listing is filled by JavaScript, so advisory URLs are taken from the sitemap instead.
+SITEMAP = BASE + "/sitemap.xml"
+RSS = BASE + "/cybersecurity-advisories/cybersecurity-advisories.xml"   # fallback, latest items only
+LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
+ADVISORY_RE = re.compile(r"/news-events/cybersecurity-advisories/(aa(\d{2})-(\d{3})([a-z]))\b", re.I)
 TIME_RE = re.compile(r'<time[^>]*datetime="([^"]+)"')
 H1_RE = re.compile(r"<h1[^>]*>(.*?)</h1>", re.S)
 TAG_RE = re.compile(r"<[^>]+>")
@@ -41,23 +43,34 @@ HEADERS = {
 }
 
 
-def collect_links(client: httpx.Client, limit: int, max_pages: int) -> list[tuple[str, str]]:
-    """Walk the listing pages and collect (alert_code, url), newest first."""
-    seen: dict[str, str] = {}
-    for page in range(max_pages):
-        resp = client.get(LISTING.format(page=page))
-        resp.raise_for_status()
-        new = 0
-        for path, code in ADVISORY_RE.findall(resp.text):
-            code = code.upper()
-            if code not in seen:
-                seen[code] = BASE + path.lower()
-                new += 1
-        print(f"listing page {page}: +{new} (total {len(seen)})")
-        if new == 0 or len(seen) >= limit:
-            break
-        time.sleep(1.0)
-    return list(seen.items())[:limit]
+def _codes_in(text: str) -> dict[str, tuple[int, int, str]]:
+    """Find advisory codes in text; value is a sort key (year, day of year, letter)."""
+    return {m[0].upper(): (int(m[1]), int(m[2]), m[3].lower()) for m in ADVISORY_RE.findall(text)}
+
+
+def collect_links(client: httpx.Client, limit: int) -> list[tuple[str, str]]:
+    """Collect (alert_code, url) from the sitemap, newest first. Falls back to the RSS feed."""
+    found: dict[str, tuple[int, int, str]] = {}
+
+    index = client.get(SITEMAP)
+    index.raise_for_status()
+    sub_sitemaps = LOC_RE.findall(index.text) if "<sitemapindex" in index.text else [SITEMAP]
+    for url in sub_sitemaps:
+        resp = client.get(url.replace("&amp;", "&"))
+        if resp.status_code != 200:
+            print(f"sitemap {url}: HTTP {resp.status_code}")
+            continue
+        new = _codes_in(resp.text)
+        found.update(new)
+        print(f"sitemap {url}: {len(new)} advisories (total {len(found)})")
+        time.sleep(0.5)
+
+    if not found:
+        print("sitemap gave nothing, falling back to RSS (latest advisories only)")
+        found = _codes_in(client.get(RSS).text)
+
+    newest_first = sorted(found, key=found.get, reverse=True)[:limit]
+    return [(code, f"{BASE}/news-events/cybersecurity-advisories/{code.lower()}") for code in newest_first]
 
 
 def load_manifest() -> dict[str, dict]:
@@ -106,7 +119,6 @@ def fetch_one(client: httpx.Client, code: str, url: str) -> dict | None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=150, help="number of advisories to download")
-    ap.add_argument("--max-pages", type=int, default=40)
     ap.add_argument("--delay", type=float, default=1.0, help="seconds between requests (be polite)")
     args = ap.parse_args()
 
@@ -114,7 +126,7 @@ def main() -> None:
     rows = load_manifest()
 
     with httpx.Client(headers=HEADERS, timeout=30, follow_redirects=True) as client:
-        links = collect_links(client, args.limit, args.max_pages)
+        links = collect_links(client, args.limit)
         print(f"\n{len(links)} advisories found, {len(rows)} already in manifest\n")
         for i, (code, url) in enumerate(links, 1):
             if code in rows and (CORPUS / f"{code}.txt").exists():
