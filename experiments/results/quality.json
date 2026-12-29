@@ -1,0 +1,151 @@
+{
+  "labelled_facts": 567,
+  "reports": 15,
+  "stage_1_raw": {
+    "facts": 567,
+    "correct": 173,
+    "precision": 0.305
+  },
+  "stage_2_validated": {
+    "facts": 314,
+    "correct": 144,
+    "precision": 0.459
+  },
+  "stage_3_normalized": {
+    "facts": 314,
+    "correct_and_normalized": 142,
+    "precision": 0.452
+  },
+  "validator_as_filter": {
+    "accepted_correct": 144,
+    "accepted_wrong": 170,
+    "rejected_wrong": 224,
+    "rejected_correct": 29,
+    "wrong_facts_removed": 0.569,
+    "correct_facts_kept": 0.832
+  },
+  "pre_annotation_agreement": {
+    "compared": 567,
+    "agreed": 567,
+    "rate": 1.0,
+    "changed_by_human": []
+  },
+  "rejections_by_reason": {
+    "generic_entity": {
+      "rejected": 79,
+      "of_which_correct": 0
+    },
+    "type_pair_not_allowed": {
+      "rejected": 65,
+      "of_which_correct": 0
+    },
+    "technique_not_in_attack": {
+      "rejected": 40,
+      "of_which_correct": 6
+    },
+    "quote_not_found": {
+      "rejected": 38,
+      "of_which_correct": 19
+    },
+    "sector_not_in_list": {
+      "rejected": 28,
+      "of_which_correct": 4
+    },
+    "invalid_cve": {
+      "rejected": 3,
+      "of_which_correct": 0
+    }
+  },
+  "per_report": {
+    "AA20-258A": {
+      "facts": 53,
+      "raw_precision": 0.0,
+      "accepted": 28,
+      "validated_precision": 0.0
+    },
+    "AA20-283A": {
+      "facts": 24,
+      "raw_precision": 0.0,
+      "accepted": 0,
+      "validated_precision": null
+    },
+    "AA21-116A": {
+      "facts": 75,
+      "raw_precision": 0.147,
+      "accepted": 56,
+      "validated_precision": 0.143
+    },
+    "AA21-321A": {
+      "facts": 44,
+      "raw_precision": 0.0,
+      "accepted": 35,
+      "validated_precision": 0.0
+    },
+    "AA22-152A": {
+      "facts": 53,
+      "raw_precision": 0.585,
+      "accepted": 36,
+      "validated_precision": 0.833
+    },
+    "AA22-249A": {
+      "facts": 35,
+      "raw_precision": 0.914,
+      "accepted": 30,
+      "validated_precision": 0.967
+    },
+    "AA23-131A": {
+      "facts": 21,
+      "raw_precision": 0.143,
+      "accepted": 15,
+      "validated_precision": 0.133
+    },
+    "AA23-213A": {
+      "facts": 44,
+      "raw_precision": 0.0,
+      "accepted": 4,
+      "validated_precision": 0.0
+    },
+    "AA24-131A": {
+      "facts": 75,
+      "raw_precision": 0.827,
+      "accepted": 57,
+      "validated_precision": 0.86
+    },
+    "AA24-290A": {
+      "facts": 65,
+      "raw_precision": 0.0,
+      "accepted": 24,
+      "validated_precision": 0.0
+    },
+    "AA25-093A": {
+      "facts": 4,
+      "raw_precision": 0.0,
+      "accepted": 0,
+      "validated_precision": null
+    },
+    "AA25-141B": {
+      "facts": 36,
+      "raw_precision": 0.583,
+      "accepted": 19,
+      "validated_precision": 1.0
+    },
+    "AA25-163A": {
+      "facts": 4,
+      "raw_precision": 0.0,
+      "accepted": 1,
+      "validated_precision": 0.0
+    },
+    "AA26-113A": {
+      "facts": 6,
+      "raw_precision": 0.167,
+      "accepted": 1,
+      "validated_precision": 0.0
+    },
+    "AA26-194A": {
+      "facts": 28,
+      "raw_precision": 0.429,
+      "accepted": 8,
+      "validated_precision": 0.875
+    }
+  }
+}

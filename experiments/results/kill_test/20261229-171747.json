@@ -1,0 +1,104 @@
+{
+  "timestamp": "2026-12-29T17:17:47",
+  "config": {
+    "reports": "AA25-141B,AA25-163A",
+    "interval": 3.0,
+    "kill": [
+      "extractor",
+      "validator",
+      "writer"
+    ],
+    "crash_prob": 0.2,
+    "cache": false,
+    "idempotent": true,
+    "extractors": 1,
+    "llm": "mock",
+    "env": [
+      "MOCK_VARIATION=0.3"
+    ]
+  },
+  "expected_chunks": 17,
+  "duration_s": 23.3,
+  "kills": {
+    "validator": 1,
+    "extractor": 1,
+    "writer": 2
+  },
+  "status": {
+    "stages": {
+      "chunks": {
+        "messages": 17,
+        "group": "extractor",
+        "lag": 0
+      },
+      "raw-facts": {
+        "messages": 23,
+        "group": "validator",
+        "lag": 0
+      },
+      "valid-facts": {
+        "messages": 28,
+        "group": "writer",
+        "lag": 0
+      }
+    },
+    "dlq": 24,
+    "cache": 17,
+    "graph": {
+      "entities": 15,
+      "facts": 13,
+      "evidence": 20,
+      "reports": 2
+    },
+    "metrics": {
+      "llm_calls": 23.0,
+      "llm_latency_ms": 8144.71403619973,
+      "chunks_processed": 23.0,
+      "rejected_quote_not_found": 2.0,
+      "facts_valid": 28.0,
+      "writer_batches": 9.0,
+      "facts_written": 35.0,
+      "rejected_type_pair_not_allowed": 6.0,
+      "rejected_technique_not_in_attack": 10.0,
+      "rejected_sector_not_in_list": 1.0,
+      "rejected_generic_entity": 5.0,
+      "crashes_extractor": 6.0,
+      "crashes_validator": 6.0,
+      "crashes_writer": 1.0
+    }
+  },
+  "consistency": {
+    "duplicate_entities": 0,
+    "duplicate_facts": 0,
+    "duplicate_evidence": 0,
+    "duplicate_edges": 0,
+    "facts_without_evidence": 0
+  },
+  "dlq": {
+    "messages": 24,
+    "distinct": 20,
+    "by_reason": {
+      "technique_not_in_attack": {
+        "messages": 10,
+        "distinct": 10
+      },
+      "type_pair_not_allowed": {
+        "messages": 6,
+        "distinct": 4
+      },
+      "generic_entity": {
+        "messages": 5,
+        "distinct": 3
+      },
+      "quote_not_found": {
+        "messages": 2,
+        "distinct": 2
+      },
+      "sector_not_in_list": {
+        "messages": 1,
+        "distinct": 1
+      }
+    }
+  },
+  "timed_out": false
+}
