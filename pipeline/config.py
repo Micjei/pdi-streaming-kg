@@ -26,6 +26,18 @@ class Settings:
     # Writer: max facts per Neo4j transaction
     writer_batch_size: int = int(_env("WRITER_BATCH_SIZE", "100"))
 
+    # ---- Experiment switches (defaults = the reliable configuration) ----
+    # Reuse stored LLM outputs on redelivery (extractor).
+    use_cache: bool = _env("USE_CACHE", "1") == "1"
+    # Deterministic ids + MERGE (writer). With 0: random ids + CREATE, i.e. no idempotency.
+    idempotent_writes: bool = _env("IDEMPOTENT_WRITES", "1") == "1"
+    # Probability that a worker crashes right after processing a message but BEFORE committing
+    # its offset -- the worst moment, which forces redelivery (failure injection).
+    crash_prob: float = float(_env("CRASH_PROB", "0"))
+    # Shared LLM rate limit for all extractor instances together, requests per minute (0 = unlimited).
+    llm_rate_limit_rpm: float = float(_env("LLM_RATE_LIMIT_RPM", "0"))
+    llm_burst: int = int(_env("LLM_BURST", "1"))
+
     # Topic names
     topic_chunks: str = "chunks"
     topic_raw_facts: str = "raw-facts"

@@ -10,7 +10,6 @@ stored output is reused: the LLM is not called twice and returns exactly the sam
 
 Run several instances to scale out; Kafka spreads the partitions of `chunks` among them.
 """
-import logging
 import time
 
 import redis
@@ -20,48 +19,64 @@ from .config import settings
 from .ids import cache_key
 from .kafka_utils import decode, make_consumer, make_producer, produce_model, run_consumer
 from .llm import PROMPT_VERSION, LLMClient, LLMError
+from .observability import incr, setup_logging
+from .ratelimit import RateLimiter
 from .schemas import Chunk, ExtractionResult, RawFactsMessage
 
-log = logging.getLogger("extractor")
+log = setup_logging("extractor")
 MAX_BACKOFF_S = 30.0
 
 
-def call_llm_with_retry(client: LLMClient, chunk: Chunk) -> tuple[str, float]:
+def call_llm_with_retry(client: LLMClient, limiter: RateLimiter, chunk: Chunk) -> tuple[str, float]:
     """Retry until the LLM answers. Blocking here is intentional: it is how backpressure
     propagates (the chunk stays unprocessed and the consumer lag grows)."""
     delay = 1.0
     while True:
+        waited = limiter.acquire()          # shared rate limit across all extractor instances
+        if waited:
+            incr("ratelimit_wait_ms", waited)
+        incr("llm_calls")
         try:
             r = client.extract(chunk.title, chunk.text)
+            incr("llm_latency_ms", r.latency_ms)
             return r.content, r.latency_ms
         except LLMError as e:
+            incr("llm_errors")
+            if e.status == 429:
+                incr("llm_rejected_429")
             log.warning("LLM error on %s (%s), retrying in %.0fs", chunk.chunk_id, e, delay)
             time.sleep(delay)
             delay = min(delay * 2, MAX_BACKOFF_S)
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     client = LLMClient()
     cache = redis.Redis.from_url(settings.redis_url, decode_responses=True)
+    limiter = RateLimiter(cache, settings.llm_rate_limit_rpm, settings.llm_burst)
     producer = make_producer()
     consumer = make_consumer(settings.group_extractor, [settings.topic_chunks])
-    log.info("model=%s prompt=%s llm=%s", client.model, PROMPT_VERSION, client.base_url)
+    log.info("model=%s prompt=%s llm=%s cache=%s rate_limit=%s rpm",
+             client.model, PROMPT_VERSION, client.base_url, settings.use_cache,
+             settings.llm_rate_limit_rpm or "off")
 
     def handle(msg) -> None:
         chunk = Chunk.model_validate(decode(msg))
         key = cache_key(chunk.report_id, chunk.chunk_id, client.model, PROMPT_VERSION)
 
-        content = cache.get(key)
+        content = cache.get(key) if settings.use_cache else None
         from_cache, latency = content is not None, None
-        if not from_cache:
-            content, latency = call_llm_with_retry(client, chunk)
-            cache.set(key, content)
+        if from_cache:
+            incr("cache_hits")
+        else:
+            content, latency = call_llm_with_retry(client, limiter, chunk)
+            if settings.use_cache:
+                cache.set(key, content)   # stored BEFORE publishing, so a crash after this point reuses it
 
         try:
             facts, parse_error = ExtractionResult.model_validate_json(content).facts, None
         except ValidationError as e:
             facts, parse_error = [], str(e)[:500]
+            incr("llm_parse_errors")
 
         out = RawFactsMessage(
             report_id=chunk.report_id, chunk_id=chunk.chunk_id, source_url=chunk.source_url,
@@ -71,10 +86,11 @@ def main() -> None:
             from_cache=from_cache, llm_latency_ms=latency,
         )
         produce_model(producer, settings.topic_raw_facts, chunk.report_id, out)
+        incr("chunks_processed")
         log.info("%s %s facts=%d%s", chunk.chunk_id, "HIT " if from_cache else f"MISS {latency / 1000:.1f}s",
                  len(facts), " PARSE-ERROR" if parse_error else "")
 
-    run_consumer(consumer, handle, producer)
+    run_consumer(consumer, handle, producer, stage="extractor")
 
 
 if __name__ == "__main__":

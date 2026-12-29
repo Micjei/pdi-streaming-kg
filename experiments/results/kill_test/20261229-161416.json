@@ -1,0 +1,71 @@
+{
+  "timestamp": "2026-12-29T16:14:16",
+  "config": {
+    "reports": "AA25-141B,AA25-163A",
+    "interval": 3.0,
+    "kill": [
+      "extractor",
+      "validator",
+      "writer"
+    ],
+    "crash_prob": 0.2,
+    "cache": true,
+    "idempotent": false,
+    "extractors": 1
+  },
+  "expected_chunks": 17,
+  "duration_s": 17.8,
+  "kills": {
+    "validator": 3
+  },
+  "status": {
+    "stages": {
+      "chunks": {
+        "messages": 17,
+        "group": "extractor",
+        "lag": 0
+      },
+      "raw-facts": {
+        "messages": 24,
+        "group": "validator",
+        "lag": 0
+      },
+      "valid-facts": {
+        "messages": 56,
+        "group": "writer",
+        "lag": 0
+      }
+    },
+    "dlq": 29,
+    "cache": 17,
+    "graph": {
+      "entities": 15,
+      "facts": 73,
+      "evidence": 73,
+      "reports": 2
+    },
+    "metrics": {
+      "cache_hits": 24.0,
+      "chunks_processed": 24.0,
+      "rejected_quote_not_found": 2.0,
+      "rejected_generic_entity": 11.0,
+      "facts_valid": 56.0,
+      "crashes_extractor": 7.0,
+      "crashes_validator": 9.0,
+      "writer_batches": 8.0,
+      "facts_written": 73.0,
+      "rejected_technique_not_in_attack": 11.0,
+      "rejected_sector_not_in_list": 1.0,
+      "rejected_type_pair_not_allowed": 4.0,
+      "crashes_writer": 3.0
+    }
+  },
+  "consistency": {
+    "duplicate_entities": 0,
+    "duplicate_facts": 60,
+    "duplicate_evidence": 52,
+    "duplicate_edges": 60,
+    "facts_without_evidence": 0
+  },
+  "timed_out": false
+}

@@ -1,24 +1,27 @@
-// Consistency checks used by the experiments. Each query should return 0 in a healthy graph.
+// Consistency checks for manual use (make consistency). Each query counts EXTRA copies,
+// so every query returns 0 in a healthy graph. tools/check_consistency.py runs the same checks.
 
-// 1) Entities with the same normalized name and type (alias resolution failed)
+// 1) Entities with the same type and normalized name (alias resolution failed)
 MATCH (e:Entity)
-WITH toLower(trim(e.name)) AS name, e.type AS type, count(*) AS n
-WHERE n > 1
-RETURN 'duplicate_entities' AS check, count(*) AS violations;
+WITH e.type AS t, toLower(trim(e.name)) AS name, count(*) AS n WHERE n > 1
+RETURN 'duplicate_entities' AS check, sum(n - 1) AS extra;
 
-// 2) Facts with the same subject, predicate and object stored as different nodes
-MATCH (f:Fact)-[:SUBJECT]->(s:Entity), (f)-[:OBJECT]->(o:Entity)
-WITH s.id AS s, f.predicate AS p, o.id AS o, count(f) AS n
-WHERE n > 1
-RETURN 'duplicate_facts' AS check, count(*) AS violations;
+// 2) Same (subject, predicate, object) stored as more than one Fact node
+MATCH (s:Entity)<-[:SUBJECT]-(f:Fact)-[:OBJECT]->(o:Entity)
+WITH s.id AS s, f.predicate AS p, o.id AS o, count(f) AS n WHERE n > 1
+RETURN 'duplicate_facts' AS check, sum(n - 1) AS extra;
 
-// 3) Facts without any supporting evidence (provenance missing)
-MATCH (f:Fact)
-WHERE NOT (f)<-[:SUPPORTS]-(:Evidence)
-RETURN 'facts_without_evidence' AS check, count(f) AS violations;
+// 3) Same fact + chunk + quote stored more than once (a reprocessed message)
+MATCH (c:Chunk)<-[:FROM]-(ev:Evidence)-[:SUPPORTS]->(f:Fact),
+      (s:Entity)<-[:SUBJECT]-(f)-[:OBJECT]->(o:Entity)
+WITH s.id AS s, f.predicate AS p, o.id AS o, c.id AS c, ev.quote AS q, count(ev) AS n WHERE n > 1
+RETURN 'duplicate_evidence' AS check, sum(n - 1) AS extra;
 
-// 4) Duplicate relationships between the same pair of nodes
-MATCH (a)-[r]->(b)
-WITH a, b, type(r) AS t, count(r) AS n
-WHERE n > 1
-RETURN 'duplicate_relationships' AS check, count(*) AS violations;
+// 4) Same direct edge between two entities stored more than once
+MATCH (a:Entity)-[r]->(b:Entity)
+WITH a, b, type(r) AS t, count(r) AS n WHERE n > 1
+RETURN 'duplicate_edges' AS check, sum(n - 1) AS extra;
+
+// 5) Facts without any supporting evidence (provenance missing)
+MATCH (f:Fact) WHERE NOT (f)<-[:SUPPORTS]-(:Evidence)
+RETURN 'facts_without_evidence' AS check, count(f) AS extra;

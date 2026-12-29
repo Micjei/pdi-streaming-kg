@@ -27,6 +27,9 @@ echo "Emptying the graph..."
 docker compose exec -T neo4j cypher-shell -u neo4j -p "$NEO4J_PASSWORD" \
   "MATCH (n) CALL (n) { DETACH DELETE n } IN TRANSACTIONS OF 10000 ROWS;"
 
+echo "Resetting metrics and rate limiter..."
+docker compose exec -T redis redis-cli DEL metrics ratelimit:llm > /dev/null
+
 if [[ "${1:-}" == "--with-cache" ]]; then
   echo "Flushing LLM cache..."
   docker compose exec -T redis redis-cli FLUSHDB

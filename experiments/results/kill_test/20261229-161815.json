@@ -1,0 +1,98 @@
+{
+  "timestamp": "2026-12-29T16:18:15",
+  "config": {
+    "reports": "AA25-141B,AA25-163A",
+    "interval": 3.0,
+    "kill": [
+      "extractor",
+      "validator",
+      "writer"
+    ],
+    "crash_prob": 0.2,
+    "cache": true,
+    "idempotent": true,
+    "extractors": 1
+  },
+  "expected_chunks": 17,
+  "duration_s": 18.0,
+  "kills": {
+    "extractor": 2,
+    "validator": 1
+  },
+  "status": {
+    "stages": {
+      "chunks": {
+        "messages": 17,
+        "group": "extractor",
+        "lag": 0
+      },
+      "raw-facts": {
+        "messages": 18,
+        "group": "validator",
+        "lag": 0
+      },
+      "valid-facts": {
+        "messages": 33,
+        "group": "writer",
+        "lag": 0
+      }
+    },
+    "dlq": 37,
+    "cache": 17,
+    "graph": {
+      "entities": 15,
+      "facts": 13,
+      "evidence": 21,
+      "reports": 2
+    },
+    "metrics": {
+      "cache_hits": 18.0,
+      "chunks_processed": 18.0,
+      "rejected_quote_not_found": 4.0,
+      "rejected_generic_entity": 15.0,
+      "facts_valid": 33.0,
+      "crashes_validator": 9.0,
+      "crashes_extractor": 1.0,
+      "rejected_type_pair_not_allowed": 4.0,
+      "writer_batches": 6.0,
+      "facts_written": 36.0,
+      "rejected_technique_not_in_attack": 13.0,
+      "rejected_sector_not_in_list": 1.0,
+      "crashes_writer": 1.0
+    }
+  },
+  "consistency": {
+    "duplicate_entities": 0,
+    "duplicate_facts": 0,
+    "duplicate_evidence": 0,
+    "duplicate_edges": 0,
+    "facts_without_evidence": 0
+  },
+  "dlq": {
+    "messages": 37,
+    "distinct": 23,
+    "by_reason": {
+      "technique_not_in_attack": {
+        "messages": 13,
+        "distinct": 11
+      },
+      "generic_entity": {
+        "messages": 15,
+        "distinct": 7
+      },
+      "quote_not_found": {
+        "messages": 4,
+        "distinct": 2
+      },
+      "type_pair_not_allowed": {
+        "messages": 4,
+        "distinct": 2
+      },
+      "sector_not_in_list": {
+        "messages": 1,
+        "distinct": 1
+      }
+    }
+  },
+  "timed_out": false
+}

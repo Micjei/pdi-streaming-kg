@@ -11,7 +11,6 @@ Checks, in order (the first failing check is the rejection reason):
 Changing any rule must bump RULES_VERSION; the reprocessing experiment replays `raw-facts`
 with new rules and compares the resulting graphs.
 """
-import logging
 from collections import Counter
 
 from .checks import (canonical_country, canonical_sector, is_cve, is_generic, quote_in_text,
@@ -19,9 +18,10 @@ from .checks import (canonical_country, canonical_sector, is_cve, is_generic, qu
 from .config import settings
 from .ids import entity_id, evidence_id, fact_id
 from .kafka_utils import decode, make_consumer, make_producer, produce_model, run_consumer
+from .observability import incr, setup_logging
 from .schemas import ALLOWED_TYPES, ExtractedFact, RawFactsMessage, RejectedFact, ValidFact
 
-log = logging.getLogger("validator")
+log = setup_logging("validator")
 RULES_VERSION = "r1"
 
 
@@ -85,7 +85,6 @@ def validate(fact: ExtractedFact, raw: RawFactsMessage) -> ValidFact:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     producer = make_producer()
     consumer = make_consumer(settings.group_validator, [settings.topic_raw_facts])
     totals: Counter = Counter()
@@ -96,6 +95,7 @@ def main() -> None:
             reason=reason, detail=detail, report_id=raw.report_id, chunk_id=raw.chunk_id,
             model=raw.model, prompt_version=raw.prompt_version, rules_version=RULES_VERSION, fact=fact))
         totals[reason] += 1
+        incr(f"rejected_{reason}")
 
     def handle(msg) -> None:
         raw = RawFactsMessage.model_validate(decode(msg))
@@ -113,9 +113,10 @@ def main() -> None:
             produce_model(producer, settings.topic_valid_facts, valid.subject_id, valid)
             ok += 1
         totals["valid"] += ok
+        incr("facts_valid", ok)
         log.info("%s valid=%d rejected=%d | totals %s", raw.chunk_id, ok, len(raw.facts) - ok, dict(totals))
 
-    run_consumer(consumer, handle, producer)
+    run_consumer(consumer, handle, producer, stage="validator")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,12 @@ x-pipeline-env: &pipeline-env
   # Ollama runs natively on the Mac (GPU access), not in Docker
   LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434}
   LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+  # experiment switches, see pipeline/config.py
+  USE_CACHE: ${USE_CACHE:-1}
+  IDEMPOTENT_WRITES: ${IDEMPOTENT_WRITES:-1}
+  CRASH_PROB: ${CRASH_PROB:-0}
+  LLM_RATE_LIMIT_RPM: ${LLM_RATE_LIMIT_RPM:-0}
+  LLM_BURST: ${LLM_BURST:-1}
 
 services:
   kafka:
@@ -94,6 +100,7 @@ services:
   extractor:
     build: .
     profiles: ["pipeline"]
+    restart: on-failure   # a crashed worker is started again automatically
     command: ["python", "-m", "pipeline.extractor"]
     environment: *pipeline-env
     extra_hosts:
@@ -105,6 +112,7 @@ services:
   validator:
     build: .
     profiles: ["pipeline"]
+    restart: on-failure   # a crashed worker is started again automatically
     command: ["python", "-m", "pipeline.validator"]
     environment: *pipeline-env
     volumes:
@@ -116,6 +124,7 @@ services:
   writer:
     build: .
     profiles: ["pipeline"]
+    restart: on-failure   # a crashed worker is started again automatically
     command: ["python", "-m", "pipeline.writer"]
     environment: *pipeline-env
     depends_on:
@@ -127,6 +136,7 @@ services:
   mock-llm:
     build: .
     profiles: ["pipeline"]
+    restart: on-failure   # a crashed worker is started again automatically
     command: ["python", "-m", "pipeline.mock_llm"]
     environment: *pipeline-env
     ports:
