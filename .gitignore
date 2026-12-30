@@ -4,3 +4,12 @@ __pycache__/
 .env
 .DS_Store
 data/raw/
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz

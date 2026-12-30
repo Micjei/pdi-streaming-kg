@@ -1,0 +1,539 @@
+% Technical report, PDI 2026/27, project 6.
+% Build: latexmk -pdf main.tex   (or upload the report/ folder to Overleaf)
+% Lines starting with % under each section are the outline: what the section should say.
+% \TODO{...} prints a red note in the PDF; remove every one before submitting.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[czech]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,shapes.geometric,babel}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\emergencystretch=2em
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[TODO:} #1\textbf{]}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+
+\title{Streamové plnění znalostního grafu fakty\\extrahovanými pomocí LLM}
+\author{Michael Babušík\\[2pt]\small PDI 2026/27, projekt 6, FIT VUT v Brně}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Zprávy o kybernetických hrozbách obsahují fakta o útočných skupinách, malwaru, technikách
+a zranitelnostech, která lze vytěžit jazykovým modelem do znalostního grafu. Model je ale pomalý,
+omezený rychlostí a nedeterministický a distribuované zpracování doručuje zprávy aspoň jednou.
+Práce navrhuje streamovou pipeline nad Apache Kafka a Neo4j, která ze 150 zpráv CISA extrahuje
+fakta modelem \texttt{qwen2.5:7b}, ověřuje je proti citacím a MITRE ATT\&CK a zapisuje idempotentně.
+Experimenty ukazují, že idempotentní zápis odstraní všechny duplicity i při pádech workerů, cache
+výstupů modelu zaručí graf shodný s během bez pádů, sdílený rate limiter udrží propustnost na kvótě
+API, graf lze po změně pravidel přestavět za sekundy bez volání modelu a validace zvýší přesnost
+faktů z 31~\% na 46~\%, se zpřesněnými pravidly na 76~\%.
+\end{abstract}
+
+% ---------------------------------------------------------------------------
+\section{Úvod a problém}
+CISA a další agentury vydávají zprávy o kybernetických hrozbách, které popisují, která skupina
+útočila, jaký malware, nástroje a techniky MITRE ATT\&CK použila, jaké zranitelnosti zneužila
+a na jaká odvětví a země mířila. Znalostní graf z nich umožňuje dotazy napříč stovkami zpráv,
+například které nástroje sdílejí různé skupiny nebo kdo útočí na energetiku.
+
+Fakta lze vytěžit jazykovým modelem (LLM), ten je ale pomalý (lokální \texttt{qwen2.5:7b} potřeboval
+v průměru 20~s na kousek textu), hostované modely jsou omezené kvótou a výstup je nedeterministický
+a často chybný. Zpracování je proto distribuované: kousky textu paralelně zpracovává více workerů,
+které si předávají zprávy přes frontu. Workery ale padají a zprávy se doručují znovu
+(at-least-once), takže bez ochran vznikají duplicity a graf závisí na historii pádů; pomalý model
+navíc vytváří úzké hrdlo. Práce navrhuje a měří pipeline nad Kafkou a Neo4j, která to řeší
+kombinací doručení at-least-once, cache výstupů modelu a idempotentního zápisu, a fakta před
+zápisem ověřuje proti citacím a ATT\&CK.
+
+% ---------------------------------------------------------------------------
+\section{Výzkumná otázka}
+\emph{Jak ovlivňuje cache výstupů LLM a idempotentní zápis počet duplicit, konzistenci
+a propustnost pipeline při selháních workerů a omezené rychlosti LLM?} Dílčí otázky, každou
+zodpovídá jeden experiment:
+\begin{enumerate}
+\item \textbf{Duplicity:} zabrání deterministické identifikátory a \texttt{MERGE} duplicitám při
+opakovaném doručení, a co k tomu přidá cache výstupů modelu?
+\item \textbf{Backpressure:} kde je úzké hrdlo, jak se liší model, který požadavky řadí do fronty
+(lokální GPU), od API, které je nad kvótou odmítá (HTTP 429), a pomůže sdílený rate limiter?
+\item \textbf{Reprocessing:} jde graf po změně validačních pravidel přestavět rychle, konzistentně
+a bez nového volání modelu?
+\item \textbf{Kvalita:} jak moc zlepší validace a normalizace přesnost faktů v grafu?
+\end{enumerate}
+
+% ---------------------------------------------------------------------------
+\section{Data}
+Korpus tvoří 150 nejnovějších zpráv CISA Cybersecurity Advisories (AA20-227A až AA26-293A,
+2020--2026, 4,56 mil. znaků) ze 177 nalezených v sitemapě webu, stažených 17.~12.~2026 skriptem
+\texttt{data/fetch\_cisa.py}. Korpus je v repozitáři a \texttt{data/corpus/manifest.csv} uvádí
+u každé zprávy URL, název, datum vydání a stažení a SHA-256 textu. Filtr šumu odstraní indikátory
+kompromitace, kód a pravidla YARA (ponechá 90~\% textu) a text se rozdělí na kousky o nejvýše
+2000 znacích z celých odstavců: celkem 2323 kousků, 3--49 na zprávu.
+
+Pro normalizaci slouží MITRE ATT\&CK Enterprise 20.1 (178 skupin, 747 rodin malwaru, 95 nástrojů,
+706 technik). Z jejich aliasů vzniká tabulka mapující alternativní jména na kanonické jméno a ATT\&CK
+ID (Fancy Bear $\rightarrow$ APT28). Aliasy musí být vázané na typ entity: Snake je malware
+i alias skupiny Turla.
+
+% ---------------------------------------------------------------------------
+\section{Architektura}
+Čtyři služby si práci předávají výhradně přes topicy Kafky (obr.~\ref{fig:arch}), takže každá
+stage se škáluje počtem instancí a padá nezávisle:
+\begin{description}
+\item[loader] rozdělí zprávy na kousky a pošle je do \texttt{chunks};
+\item[extractor] (consumer group, nejvýše 12 instancí = počet partitions) hledá odpověď modelu
+v cache v Redisu, jinak získá token ze sdíleného rate limiteru a zavolá model, při chybě nebo 429
+opakuje s exponenciálním čekáním a surová fakta pošle do \texttt{raw-facts};
+\item[validator] fakta zkontroluje a normalizuje (kap.~\ref{sec:validation}), platná pošle do
+\texttt{valid-facts}, odmítnutá do \texttt{dlq} s důvodem;
+\item[writer] zapisuje fakta do Neo4j po dávkách až 100 v jedné transakci.
+\end{description}
+
+Graf odděluje znalost od původu: \texttt{(:Entity)} nese jméno, typ a ATT\&CK ID; \texttt{(:Fact)}
+predikát (\texttt{USES}, \texttt{EXPLOITS}, \texttt{TARGETS}, \texttt{ATTRIBUTED\_TO}) a hrany
+\texttt{SUBJECT} a \texttt{OBJECT} na entity; \texttt{(:Evidence)} citaci, model a verze promptu
+a pravidel a vede na fakt (\texttt{SUPPORTS}) a kousek (\texttt{FROM}), který patří zprávě
+(\texttt{PART\_OF}). Stejný fakt z více zpráv je jeden uzel s více důkazy; mezi entitami vzniká
+i přímá hrana podle predikátu. Systém běží v Docker Compose (Kafka 3.9 KRaft s jedním brokerem,
+Neo4j 5, Redis 7, Kafka UI), služby se po pádu restartují (\texttt{restart: on-failure}) a Ollama
+běží nativně kvůli GPU.
+
+    \begin{figure}[ht]
+        \centering
+        \begin{tikzpicture}[scale=0.92, transform shape,
+          node distance=6mm and 7mm,
+          svc/.style={draw, rounded corners, fill=blue!8, minimum height=8mm, minimum width=17mm, font=\small},
+          topic/.style={draw, fill=gray!12, minimum height=6mm, font=\footnotesize\ttfamily},
+          store/.style={draw, cylinder, shape border rotate=90, aspect=0.25, fill=orange!12, minimum height=10mm, minimum width=14mm, font=\small},
+          arr/.style={-{Stealth[length=2mm]}}]
+          \node[svc] (load) {loader};
+          \node[topic, right=of load] (chunks) {chunks};
+          \node[svc, right=of chunks] (ext) {extractor $\times N$};
+          \node[topic, right=of ext] (raw) {raw-facts};
+          \node[svc, right=of raw] (val) {validator};
+          \node[topic, above right=2mm and 7mm of val] (valid) {valid-facts};
+          \node[topic, below right=2mm and 7mm of val] (dlq) {dlq};
+          \node[svc, right=of valid] (wr) {writer};
+          \node[store, below=8mm of wr] (neo) {Neo4j};
+          \node[store, below=10mm of ext] (redis) {Redis};
+          \node[svc, fill=green!10, left=12mm of redis, align=center, font=\footnotesize] (llm) {Ollama /\\mock LLM};
+          \node[font=\footnotesize, above=1mm of load] {CISA korpus};
+          \draw[arr] (load) -- (chunks); \draw[arr] (chunks) -- (ext); \draw[arr] (ext) -- (raw);
+          \draw[arr] (raw) -- (val); \draw[arr] (val) |- (valid); \draw[arr] (val) |- (dlq);
+          \draw[arr] (valid) -- (wr); \draw[arr] (wr) -- (neo);
+          \draw[arr, <->] (ext) -- node[right, font=\scriptsize, align=left]{cache, rate\\limiter} (redis);
+          \draw[arr, <->] (ext.south west) -- (llm.north east);
+        \end{tikzpicture}
+        \caption{Architektura pipeline. Šedé jsou topicy Kafky (12 partitions, neomezená retence), modré služby.}
+        \label{fig:arch}
+    \end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Doručovací sémantika a idempotence}\label{sec:semantics}
+    Pipeline kombinuje doručení \emph{at-least-once} s idempotentním zápisem do grafu. Kafka zaručuje, že se zpráva neztratí, ale po pádu ji může doručit znovu; idempotentní zápis zajistí, že opakované zpracování graf nezmění. Výsledek v grafu je tak efektivně \emph{exactly-once}, aniž by bylo potřeba distribuovaných transakcí mezi Kafkou a Neo4j.
+    
+    \subsection{Kafka}
+        \paragraph{Producenti.} Všichni producenti mají \texttt{acks=all} a \texttt{enable.idempotence=true}. Broker zprávu potvrdí až po zápisu a opakované odeslání téže zprávy producentem (například po výpadku spojení) nevytvoří v topicu duplikát.
+        
+        \paragraph{Konzumenti a offsety.} Každá stage je jedna consumer group; Kafka rozdělí partitions topicu mezi instance skupiny, takže každou zprávu zpracuje právě jedna instance. Automatický commit offsetů je vypnutý. Worker zprávu zpracuje, odešle výstupy do dalšího topicu, počká na jejich potvrzení (\texttt{flush}) a teprve potom potvrdí offset. Spadne-li mezi zpracováním a commitem, zpráva se doručí znovu: výstup se tím může zdvojit, ale nikdy neztratit. Writer potvrzuje offsety až po úspěšném commitu transakce v Neo4j.
+        
+        \paragraph{Partitions a klíče.} Každý topic má 12 partitions, což je strop paralelismu jedné stage. Zprávy v \texttt{chunks} a \texttt{raw-facts} mají jako klíč identifikátor zprávy CISA, takže kousky jedné zprávy zpracovává jedna instance v pořadí; \texttt{valid-facts} mají klíč podle subjektu faktu, takže fakta o jedné entitě zapisuje vždy stejný writer.
+        
+        \paragraph{Retence.} Všechny topicy mají \texttt{retention.ms=-1}, zprávy se tedy nikdy nemažou. Topic \texttt{raw-facts} tak trvale uchovává surový výstup modelu a graf lze kdykoli přestavět přehráním od offsetu 0, bez nového volání modelu (kapitola~\ref{sec:results}).
+        
+        \paragraph{Rychlý návrat po pádu.} Konzumenti používají statické členství (\texttt{group.instance.id} odvozené od jména kontejneru) a \texttt{session.timeout.ms} 10~s. Když Docker spadlý kontejner restartuje, vrátí se do skupiny pod stejnou identitou a dostane zpět své partitions bez přerozdělení celé skupiny.
+        
+        \paragraph{Dead-letter queue.} Topic \texttt{dlq} je obyčejný append-only topic, takže pro něj platí jen at-least-once: po pádu validátoru se odmítnutí zapíšou znovu. Statistika odmítnutých faktů proto počítá unikátní odmítnutí (\texttt{tools/dlq\_summary.py}).
+        
+    \subsection{Neo4j}
+        \paragraph{Deterministické identifikátory.} Identifikátory uzlů se počítají jako SHA-256 z jejich obsahu, ne náhodně:
+        \begin{itemize}
+        \item entita: hash(typ, normalizované kanonické jméno), technika podle ATT\&CK ID;
+        \item fakt: hash(id subjektu, predikát, id objektu);
+        \item důkaz: hash(id faktu, zpráva, kousek, model, verze promptu).
+        \end{itemize}
+        Stejný fakt má tedy vždy stejný identifikátor, ať vznikne při prvním zpracování, po pádu, nebo při přestavbě grafu, a stejný fakt z různých zpráv se sloučí do jednoho uzlu s více důkazy.
+        
+        \paragraph{MERGE a unikátní constrainty.} Writer zapisuje všechny uzly a hrany operací \texttt{MERGE}, která uzel s daným identifikátorem vytvoří, jen pokud ještě neexistuje. Na identifikátorech uzlů \texttt{Entity}, \texttt{Fact}, \texttt{Evidence}, \texttt{Chunk} a \texttt{Report} jsou unikátní constrainty. Bez nich by dvě souběžné transakce mohly obě zjistit, že uzel neexistuje, a obě ho vytvořit; constraint souběh zastaví a jeho index zrychlí \texttt{MERGE}.
+        
+        \paragraph{Transakce.} Writer zapisuje dávku až 100 faktů v jedné transakci. Spadne-li uprostřed, transakce se celá zruší a dávka se po opakovaném doručení zapíše znovu celá.
+    
+    Pro experiment duplicit lze idempotenci vypnout: writer pak generuje náhodné identifikátory a používá \texttt{CREATE}.
+
+% ---------------------------------------------------------------------------
+\section{Extrakce, validace a normalizace}\label{sec:validation}
+Model \texttt{qwen2.5:7b} (4bitová kvantizace, teplota 0,1, kontext 8192 tokenů) dostává v parametru
+\texttt{format} JSON schéma, takže vrací vždy platný JSON: subjekt a typ, predikát, objekt a typ,
+doslovnou citaci a confidence. Délka odpovědi je omezená na 1536 tokenů, protože se model u některých
+pasáží zacyklil. Prompt v2 přidal ukázkový příklad, pravidlo \texttt{EXPLOITS} jen na CVE, seznam
+sektorů a zákaz autorů zprávy jako entit; na testovacích kouscích zvýšil podíl doslovných citací
+z 85 na 100~\%.
+
+Validátor kontroluje fakta postupně podle pravidel v tab.~\ref{tab:rules}; první nesplněné je
+důvodem odmítnutí. Kontrola citace (po sjednocení mezer, uvozovek a velikosti písmen) je levná
+deterministická kontrola halucinací. Platná fakta se normalizují: skupiny, malware a nástroje přes
+aliasy ATT\&CK podle typu, techniky na ATT\&CK ID, sektory na 21 názvů (16 sektorů CISA a 5 dalších)
+včetně synonym, země přes synonyma (PRC $\rightarrow$ China). Pravidla r2 vznikla po analýze
+olabelovaného vzorku a navíc odstraní příponu \texttt{.exe} u známého nástroje.
+
+        \begin{table}[ht]
+            \centering\small
+            \begin{tabularx}{\linewidth}{@{}l X@{}}
+                \toprule
+                Pravidlo & Kdy fakt odmítne \\
+                \midrule
+                \texttt{unparseable\_output} & odpověď modelu nejde rozparsovat podle schématu nebo volání modelu selhalo \\
+                \texttt{generic\_entity} & subjekt nebo objekt je obecné označení ze seznamu („threat actors“, „the malware“, „CISA“) \\
+                \texttt{type\_pair\_not\_allowed} & kombinace predikátu a typů není povolená (např. \texttt{USES} na CVE, \texttt{TARGETS} na nástroj) \\
+                \texttt{quote\_not\_found} & citace se v textu kousku nevyskytuje (po sjednocení mezer, uvozovek a velikosti písmen) \\
+                \texttt{technique\_not\_in\_attack} & technika není v ATT\&CK pod ID ani názvem \\
+                \texttt{invalid\_cve} & zranitelnost nemá formát CVE \\
+                \texttt{sector\_not\_in\_list} & sektor není ze seznamu ani jeho synonymum \\
+                \texttt{self\_reference} & subjekt a objekt jsou po normalizaci stejná entita \\
+                \midrule
+                \multicolumn{2}{@{}l}{\emph{pravidla navíc v r2}} \\
+                \texttt{descriptive\_name} & skupina, která není v ATT\&CK a jejíž jméno obsahuje popisná slova (actors, hackers, operators, affiliates, APT) \\
+                \texttt{api\_or\_command} & nástroj nebo malware je funkce Windows API nebo příkazová řádka (\texttt{GetUserNameW}, \texttt{cmd /c}) \\
+                \texttt{file\_name} & nástroj nebo malware je jen název souboru (\texttt{payload.dll}) \\
+                \bottomrule
+            \end{tabularx}
+            \caption{Pravidla validátoru. Pravidla r2 vznikla po analýze olabelovaného vzorku.}
+        \label{tab:rules}
+        \end{table}
+
+% ---------------------------------------------------------------------------
+\section{Mock LLM a omezení rychlosti}\label{sec:mock}
+Odpovědi modelu se nahrály jednou: \texttt{tools/record\_llm.py} poslal všech 2323 kousků do Ollamy
+a uložil odpovědi s latencí (asi 12~h, průměr 20~s, 1--75~s na kousek). Mock
+(\texttt{pipeline/mock\_llm.py}) má stejné rozhraní jako Ollama a vrací nahranou odpověď podle
+hashe modelu a promptu. Nastavuje se latence (nahraná $\times$ měřítko nebo pevná), souběžnost
+(další požadavky čekají ve frontě jako u lokální GPU), kvóta za minutu (nad ní HTTP 429 jako
+hostované API), chybovost a variabilita (vypuštěný fakt nebo jinak napsané jméno, volitelně jen
+u opakovaného dotazu).
+
+API nad kvótou odpovídá 429 a backoff extraktoru část kvóty promarní. Proto je v Redisu sdílený
+token bucket pro všechny instance extraktoru; doplnění a odebrání tokenu probíhá atomicky v Lua
+skriptu s časem z Redisu, takže požadavky odcházejí rovnoměrně pod kvótou.
+
+% ---------------------------------------------------------------------------
+\section{Návrh experimentů}\label{sec:design}
+Experimenty (tab.~\ref{tab:design}) běží proti mock modelu, takže se běhy liší jen tím, co experiment
+záměrně mění. Skripty v \texttt{experiments/} vymažou topicy, consumer groups a graf, nastaví
+pipeline, vloží data a čekají, dokud lag všech stage neklesne na nulu; každé měření proběhlo třikrát.
+Pády se injektují těsně před commitem offsetu, kdy už je výstup odeslaný. Fakt je při hodnocení
+kvality správný, když ho text kousku tvrdí, subjekt i objekt jsou konkrétní pojmenované entity a sedí
+typy i směr vztahu. Rozšířený vzorek labeloval autor podle návrhů jazykového modelu, ruční vzorek
+(10 zpráv s nejmenším počtem faktů) naslepo.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+Experiment & Co se mění & Co se měří \\
+\midrule
+Statistiky grafu & celý korpus, pravidla r1, bez výpadků & uzly a hrany podle typu, fakta na report, zamítnutá fakta, shoda 3 běhů \\
+Backpressure & 1/2/4/8 extraktorů; lokální LLM (1/2/4 souběžně), API s kvótou 60/120/240 za min., API + rate limiter; 60 kousků, latence 600\,ms, bez cache & propustnost, lag v čase, počet HTTP 429 \\
+Duplicity & cache $\times$ idempotentní zápis; 140 kousků, pád s pravděpodobností 0,05 na zprávu, \texttt{docker kill} každých 10\,s, jiná odpověď na opakovaný dotaz s pravděpodobností 0,5 & duplicitní uzly a hrany, rozdíl proti běhu bez výpadků, volání LLM \\
+Reprocessing & pravidla r1 $\rightarrow$ r2, replay \texttt{raw-facts} od offsetu 0 & doba přestavby, volání LLM, kontroly konzistence, shoda se stavbou od nuly \\
+Kvalita & fáze pipeline, pravidla r1/r2; vzorek rozšířený (15 zpráv, 567 faktů) a ruční (10 zpráv, 80 faktů) & přesnost po fázích, důvody zamítnutí \\
+\bottomrule
+\end{tabularx}
+\caption{Přehled experimentů.}
+\label{tab:design}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Výsledky}\label{sec:results}
+\paragraph{Podmínky měření.} MacBook Air, Apple M5 (10 jader), 24\,GB RAM, OrbStack (Docker 29.8.2)
+s 10 CPU a 12\,GB; mock přehrává odpovědi \texttt{qwen2.5:7b} (Ollama 0.40.23, prompt v2). Uvádí se
+průměr $\pm$ směrodatná odchylka ze 3 běhů.
+
+\subsection{Statistiky grafu}
+Tři běhy nad celým korpusem daly identický graf (tab.~\ref{tab:graph}), stavba bez latence mocku
+trvala $4{,}4 \pm 0{,}2$\,s. Na zprávu připadá v průměru 33 faktů (medián 26, 1--123), zamítnuto bylo
+3635 z 8483 surových faktů (42,9\,\%). Mezi entitami s nejvíce fakty jsou skuteční aktéři (Volt
+Typhoon 111, Leviathan 81, APT38 71), ale i chyby, které r1 propustí („red team“ 119, „Chinese
+state-sponsored cyber actors“ 71).
+
+\begin{table}[H]
+\centering\small
+\begin{minipage}[t]{0.48\linewidth}\centering
+\begin{tabular*}{0.9\linewidth}[t]{@{}l@{\extracolsep{\fill}}r@{}}
+\toprule
+Uzel & Počet \\
+\midrule
+Evidence & 4702 \\
+Fact & 4094 \\
+Entity & 1859 \\
+Chunk & 815 \\
+Report & 125 \\
+\bottomrule
+\end{tabular*}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\centering
+\begin{tabular*}{0.9\linewidth}[t]{@{}l@{\extracolsep{\fill}}r@{}}
+\toprule
+Typ entity & Počet \\
+\midrule
+Tool & 745 \\
+Technique & 378 \\
+Malware & 342 \\
+ThreatActor & 215 \\
+Vulnerability & 113 \\
+Country & 46 \\
+Sector & 20 \\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\vspace{5mm}
+\begin{minipage}[t]{0.48\linewidth}\centering
+\begin{tabular*}{0.9\linewidth}[t]{@{}l@{\extracolsep{\fill}}r@{}}
+\toprule
+Hrana & Počet \\
+\midrule
+USES & 3404 \\
+TARGETS & 362 \\
+EXPLOITS & 202 \\
+ATTRIBUTED\_TO & 126 \\
+SUBJECT, OBJECT & po 4094 \\
+SUPPORTS, FROM & po 4702 \\
+PART\_OF & 815 \\
+\bottomrule
+\end{tabular*}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\centering
+\begin{tabular*}{0.9\linewidth}[t]{@{}l@{\extracolsep{\fill}}r@{}}
+\toprule
+Důvod zamítnutí & Počet \\
+\midrule
+\code{generic\_entity} & 1076 \\
+\code{quote\_not\_found} & 735 \\
+\code{technique\_not\_in\_attack} & 688 \\
+\code{type\_pair\_not\_allowed} & 641 \\
+\code{sector\_not\_in\_list} & 376 \\
+\code{invalid\_cve} & 62 \\
+\code{unparseable\_output} & 55 \\
+\code{self\_reference} & 2 \\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\vspace{2mm}
+\caption{Uzly, entity a hrany grafu z celého korpusu a zamítnutá fakta podle důvodu (unikátní zamítnutí v DLQ), pravidla r1.}
+\label{tab:graph}\label{tab:rejected}
+\end{table}
+
+\subsection{Backpressure}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Režim & Limit & 1 worker & 2 workery & 4 workery & 8 workerů & 429 (8 w.) \\
+\midrule
+lokální & 1 souběžně & $95 \pm 1$ & $96 \pm 2$ & $95 \pm 1$ & $96 \pm 3$ & 0 \\
+lokální & 2 souběžně & $97 \pm 2$ & $181 \pm 9$ & $190 \pm 2$ & $188 \pm 2$ & 0 \\
+lokální & 4 souběžně & $95 \pm 1$ & $175 \pm 1$ & $314 \pm 34$ & $328 \pm 27$ & 0 \\
+\midrule
+API & 60/min & $63 \pm 1$ & $63 \pm 1$ & $58 \pm 7$ & $55 \pm 2$ & 73 \\
+API & 120/min & $95 \pm 4$ & $116 \pm 6$ & $114 \pm 4$ & $98 \pm 5$ & 46 \\
+API & 240/min & $100 \pm 1$ & $175 \pm 2$ & $202 \pm 11$ & $185 \pm 24$ & 28 \\
+\midrule
+API + limiter & 60/min & $63 \pm 0$ & $62 \pm 1$ & $63 \pm 0$ & $62 \pm 1$ & 1 \\
+API + limiter & 120/min & $95 \pm 0$ & $121 \pm 3$ & $120 \pm 4$ & $123 \pm 0$ & 1 \\
+API + limiter & 240/min & $92 \pm 2$ & $178 \pm 8$ & $232 \pm 0$ & $221 \pm 14$ & 1 \\
+\bottomrule
+\end{tabular}
+\caption{Propustnost (kousky za minutu) podle počtu extraktorů a počet odpovědí HTTP 429 při 8 extraktorech. Plná tabulka včetně doby vyprázdnění fronty: \code{experiments/results/tables.md}.}
+\label{tab:bp}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/backpressure_throughput.png}\\[2mm]
+\includegraphics[width=0.85\linewidth]{figures/backpressure_lag.png}
+\caption{Nahoře propustnost podle počtu extraktorů (průměr a směrodatná odchylka ze 3 běhů), dole
+consumer lag topicu \texttt{chunks} v čase při 4 extraktorech.}
+\label{fig:bp}
+\end{figure}
+
+Úzkým hrdlem je ve všech režimech model; zbytek pipeline zpracuje celý korpus za 4~s
+(tab.~\ref{tab:bp}, obr.~\ref{fig:bp}). Lokální model se dvěma souběžnými požadavky zvládne asi
+190 kousků za minutu, ať pracují dva, nebo osm extraktorů: další workery jen čekají ve frontě.
+U API s kvótou workery navíc škodí: víc workerů znamená víc odmítnutí 429 a backoff promarní část
+kvóty (240/min: 202 $\rightarrow$ 185 kousků za minutu při 8 workerech). Sdílený rate limiter
+převede odmítání na řízené čekání a dosáhne nejvyšší propustnosti (232) téměř bez odmítnutí.
+Backpressure se projevuje jen rostoucím lagem: zprávy bezpečně čekají v Kafce.
+
+\subsection{Duplicity při injektovaných výpadcích}
+V jednom běhu proběhlo 8--25 pádů a 1--3 zabití; referenční graf bez výpadků má 250 entit, 309 faktů
+a 331 důkazů.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Cache & Idemp. & Dupl. fakta & Dupl. hrany & Dupl. důkazy & Fakta navíc & LLM/kousek & = ref. \\
+\midrule
+ano & ano & $0 \pm 0$ & $0 \pm 0$ & $0 \pm 0$ & $0 \pm 0$ & 1,00 & 3/3 \\
+ano & ne & $91{,}7 \pm 36{,}7$ & $91{,}7 \pm 36{,}7$ & $65{,}7 \pm 36{,}7$ & $0 \pm 0$ & 1,00 & 3/3 \\
+ne & ano & $0 \pm 0$ & $0 \pm 0$ & $0 \pm 0$ & $0{,}3 \pm 0{,}6$ & 1,04 & 2/3 \\
+ne & ne & $57{,}0 \pm 14{,}4$ & $57{,}0 \pm 14{,}4$ & $31{,}0 \pm 14{,}4$ & $0 \pm 0$ & 1,04 & 3/3 \\
+\bottomrule
+\end{tabular}
+\caption{Duplicitní uzly a hrany pro každou kombinaci ochran (3 běhy). „Fakta navíc“ jsou fakta, která v referenčním grafu nejsou; „= ref.“ porovnává množiny faktů a entit bez ohledu na počet kopií. Duplicitní entity byly ve všech bězích 0.}
+\label{tab:dup}
+\end{table}
+
+Kopie uzlů a hran vznikají jen bez idempotentního zápisu (57--92 duplicitních faktů); s ním je jich
+nula ve všech běhech, s cache i bez ní (tab.~\ref{tab:dup}). Cache řeší nedeterminismus modelu: bez ní
+dostane znovu doručený kousek novou odpověď a v jednom běhu se do grafu dostal fakt, který v referenci
+není a který idempotence nepozná, protože má jiný identifikátor. Jen kombinace obou mechanismů dala
+graf bez kopií i bez faktů navíc a s jedním voláním modelu na kousek.
+
+\subsection{Reprocessing po změně pravidel (r1 $\rightarrow$ r2)}
+Validator a writer se zastaví, topicy \texttt{valid-facts} a \texttt{dlq} se vytvoří znovu, jejich
+consumer groups se smažou, graf se vyprázdní a validator s r2 přehraje \texttt{raw-facts} od offsetu 0.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Měření & Hodnota \\
+\midrule
+Počáteční stavba s r1 & 4,52\,s \\
+Přestavba z \code{raw-facts} s r2 (3 opakování) & $4{,}26 \pm 0{,}11$\,s \\
+Čistá stavba s r2 od nuly & 4,38\,s \\
+Volání LLM během přestavby & 0, 0, 0 \\
+Porušení kontrol konzistence po přestavbě & 0, 0, 0 \\
+Přestavěný graf = čistá stavba s r2 & ano \\
+Fakta odebraná / přidaná (r1 $\rightarrow$ r2) & 783 / 8 \\
+Entity odebrané / přidané (r1 $\rightarrow$ r2) & 310 / 1 \\
+Graf r2: entity / fakta / důkazy / reporty & 1550 / 3319 / 3882 / 115 \\
+\bottomrule
+\end{tabular}
+\caption{Přestavba grafu po změně pravidel validátoru. Kontroly: duplicitní entity, fakta, důkazy, přímé hrany a fakta bez důkazu.}
+\label{tab:reproc}
+\end{table}
+
+Uložený surový výstup odděluje drahou část pipeline (model, u korpusu asi 12~h) od levné: přestavba
+trvá sekundy, nevolá model a díky deterministickým identifikátorům dává přesně stejný graf jako stavba
+od nuly, bez porušení kontrol konzistence (tab.~\ref{tab:reproc}). Přidaných 8 faktů vzniklo odstraněním
+přípony \texttt{.exe} v r2.
+
+\subsection{Validace a kvalita}
+Validace graf výrazně zlepšuje (tab.~\ref{tab:precision}): ze surových faktů je správně jen 21--31~\%,
+po validaci s r1 46~\%, s r2 76~\%. Cenou je ztráta asi 17~\% správných faktů na rozšířeném vzorku,
+hlavně kvůli kontrole citací (19 z 38 jejích odmítnutí, tab.~\ref{tab:reasons}). Nejčastější chybou,
+kterou r1 propustí, je popis místo jména aktéra; \texttt{descriptive\_name} v r2 jich zachytí 148.
+Model dále kopíruje příklad z promptu, uvádí taktiky (TA\dots) místo technik, protokoly a cesty
+k souborům jako techniku nebo sektor a píše \texttt{USES} místo \texttt{EXPLOITS} u CVE. Normalizace
+přesnost téměř nemění, ale slučuje aliasy téže entity do jednoho uzlu. Pravidla r2 byla navržena na
+rozšířeném vzorku; na ručním zvýšila přesnost z 69,6 na 72,7~\%.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+ & & & Po validaci & Po norma- & Odstraněno & Ponecháno \\
+Vzorek & Pravidla & Surový & (ponecháno) & lizaci & špatných & správných \\
+\midrule
+rozšířený, 567 & r1 & 30,5\,\% & 45,9\,\% (314) & 45,2\,\% & 56,9\,\% & 83,2\,\% \\
+rozšířený, 567 & r2 & 30,5\,\% & 76,2\,\% (189) & 75,1\,\% & 88,6\,\% & 83,2\,\% \\
+ruční, 80 & r1 & 21,2\,\% & 69,6\,\% (23) & -- & 88,9\,\% & 94,1\,\% \\
+ruční, 80 & r2 & 21,2\,\% & 72,7\,\% (22) & -- & 90,5\,\% & 94,1\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Přesnost faktů po fázích pipeline a validátor jako filtr: podíl špatných faktů, které odstranil, a správných, které ponechal (rozšířený vzorek 394 špatných a 173 správných, ruční 63 a 17). U ručního vzorku se normalizace nelabelovala.}
+\label{tab:precision}\label{tab:filter}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Důvod zamítnutí & r1: zamítnuto / správných & r2: zamítnuto / správných \\
+\midrule
+\code{descriptive\_name} (jen r2) & -- & 148 / 1 \\
+\code{generic\_entity} & 79 / 0 & 79 / 0 \\
+\code{type\_pair\_not\_allowed} & 65 / 0 & 65 / 0 \\
+\code{technique\_not\_in\_attack} & 40 / 6 & 25 / 6 \\
+\code{quote\_not\_found} & 38 / 19 & 38 / 19 \\
+\code{sector\_not\_in\_list} & 28 / 4 & 16 / 3 \\
+\code{file\_name} (jen r2) & -- & 4 / 0 \\
+\code{invalid\_cve} & 3 / 0 & 3 / 0 \\
+\bottomrule
+\end{tabular}
+\caption{Důvody zamítnutí na rozšířeném vzorku. Pravidla se vyhodnocují postupně, proto se u r2 část zamítnutí přesune k \code{descriptive\_name}.}
+\label{tab:reasons}
+\end{table}
+
+
+
+% ---------------------------------------------------------------------------
+\section{Diskuse a limity}
+\paragraph{Měření kvality.} Měří se jen přesnost, ne úplnost (recall): labelují se fakta, která
+model vytáhl, ne všechna fakta v textu. Rozšířený vzorek labeloval jeden anotátor podle návrhů
+jazykového modelu a pravidla r2 byla navržena na něm, takže jejich výsledek je tam nadhodnocený.
+Ruční vzorek má jen 23 faktů po validaci, a jeho přesnost tak má nejistotu kolem $\pm 19$~p.\,b.
+
+\paragraph{Validace.} Kontrola citací zahazuje nejvíc správných faktů, protože model citaci
+přeformuluje nebo spojí řádky seznamu; mezery, uvozovky a velikost písmen se už sjednocují,
+zlepšením by byla přibližná shoda s prahem podobnosti. Pravidlo \texttt{descriptive\_name} se
+opírá o seznam slov a nové popisy ho obejdou. ATT\&CK se mezi verzemi mění: některá ID technik
+ze starších zpráv v aktuální verzi nejsou a nové rodiny malwaru (například LummaC2) zůstávají
+jako nové entity bez sjednocení aliasů. Confidence 7B modelu je téměř vždy 0,8--1,0, tedy nekalibrovaná, a nedá se použít jako filtr.
+
+\paragraph{Model a nasazení.} Model má jen 7 miliard parametrů, aby šel korpus zpracovat přes noc
+na notebooku; větší model by měl vyšší surovou přesnost a pipeline ho dovoluje vyměnit.
+Variabilita mocku je syntetická. Kafka běží s jedním brokerem bez replikace, výpadek brokeru se
+netestuje a DLQ je chráněná jen sémantikou at-least-once. Měření proběhla na jednom notebooku,
+absolutní propustnost proto není přenositelná a porovnávají se varianty mezi sebou.
+
+\paragraph{Možná rozšíření:} přibližná shoda citací, větší model, replikovaná Kafka a měření recall.
+
+% ---------------------------------------------------------------------------
+\section{Závěr}
+Idempotentní zápis pomocí deterministických identifikátorů a \texttt{MERGE} zabrání všem duplicitám
+při opakovaném doručení po pádech workerů a cache výstupů modelu k tomu přidá determinismus: graf
+nezávisí na historii pádů ani na nedeterminismu modelu a model se volá pro každý kousek jednou.
+Propustnost určuje kapacita modelu; nad ni workery nepomáhají a u API s kvótou škodí, kdežto sdílený
+rate limiter udrží propustnost na kvótě. Surové výstupy v Kafce umožňují přestavět graf po změně
+pravidel za sekundy a bez volání modelu. Validace zvýší přesnost z 31 na 46~\%, s pravidly r2 na
+76~\%; kvalitu grafu tak omezuje spíš malý model než pipeline.
+
+% ---------------------------------------------------------------------------
+\section*{Použití nástrojů umělé inteligence}
+Při práci byl použit asistent Claude (Anthropic): pomáhal s rozborem zadání a návrhem architektury,
+napsal a ladil většinu kódu, předběžně navrhl labely rozšířeného vzorku a připravil tabulky a návrhy
+textu zprávy. Autor (já) spouštěl a kontroloval pipeline a experimenty, rozhodoval o návrhu, zkontroloval
+labely rozšířeného vzorku, sám naslepo olabeloval ruční vzorek a text zprávy zkontroloval a upravil.
+
+{\small
+\begin{thebibliography}{9}
+\bibitem{kafka} Apache Software Foundation. \emph{Apache Kafka Documentation}, verze 3.9. \url{https://kafka.apache.org/39/documentation.html}
+\bibitem{neo4j} Neo4j, Inc. \emph{Cypher Manual}: MERGE, constraints. \url{https://neo4j.com/docs/cypher-manual/current/}
+\bibitem{attack} MITRE. \emph{ATT\&CK Enterprise}, verze 20.1, STIX 2.1 data. \url{https://github.com/mitre-attack/attack-stix-data}
+\bibitem{cisa} CISA. \emph{Cybersecurity Advisories}. \url{https://www.cisa.gov/news-events/cybersecurity-advisories}
+\bibitem{qwen} Qwen Team. \emph{Qwen2.5 Technical Report}. arXiv:2412.15115, 2024.
+\end{thebibliography}
+}
+
+\end{document}
