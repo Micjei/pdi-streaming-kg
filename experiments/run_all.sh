@@ -26,6 +26,13 @@ run $PY experiments/duplicates.py --reps "$REPS"
 run $PY experiments/reprocessing.py --reps "$REPS"
 run $PY experiments/backpressure.py $BP_ARGS --reps "$REPS"
 run $PY tools/eval_quality.py
+MANUAL="$(paste -sd, data/labels/manual_sample.txt)"
+run env RULES_VERSION=r2 $PY tools/make_label_sheet.py --sheet data/labels/label_sheet_r2.csv --keep-from data/labels/label_sheet.csv --no-context
+run $PY tools/eval_quality.py --sheet data/labels/label_sheet_r2.csv --out experiments/results/quality_r2.json
+run $PY tools/make_label_sheet.py --reports "$MANUAL" --sheet data/labels/manual_eval_r1.csv --keep-from data/labels/manual_sheet.csv --no-context
+run env RULES_VERSION=r2 $PY tools/make_label_sheet.py --reports "$MANUAL" --sheet data/labels/manual_eval_r2.csv --keep-from data/labels/manual_sheet.csv --no-context
+run $PY tools/eval_quality.py --sheet data/labels/manual_eval_r1.csv --out experiments/results/quality_manual.json
+run $PY tools/eval_quality.py --sheet data/labels/manual_eval_r2.csv --out experiments/results/quality_manual_r2.json
 run $PY experiments/plot.py
-grep -E "^=== .* (OK|FAILED) " "$LOG" | tail -n 6
+grep -E "^=== .* (OK|FAILED) " "$LOG" | tail -n 12
 echo "Done: experiments/results/tables.md, experiments/results/plots/, log in $LOG"

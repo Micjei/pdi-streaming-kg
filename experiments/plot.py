@@ -35,6 +35,12 @@ def ms(stat: dict, digits: int = 1) -> str:
     return f"{f.format(stat['mean'])} ± {f.format(stat['sd'])}"
 
 
+def stats(values: list[float]) -> dict:
+    import statistics
+    return {"mean": statistics.mean(values), "sd": statistics.stdev(values) if len(values) > 1 else 0.0,
+            "min": min(values), "max": max(values), "n": len(values)}
+
+
 def table(headers: list[str], rows: list[list]) -> str:
     out = ["| " + " | ".join(headers) + " |", "| " + " | ".join("---" for _ in headers) + " |"]
     out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
@@ -104,8 +110,11 @@ def main() -> None:
         md.append(f"\n## 2. Backpressure\n\nMock latency {bp['latency_ms']} ms per request. "
                   "Plots: `plots/backpressure_throughput.png`, `plots/backpressure_lag.png`.\n\n")
         rows = sorted(bp["table"], key=lambda r: (list(MODE_TITLE).index(r["mode"]), r["level"], r["workers"]))
-        md.append(table(["Mode", "Rate limit", "Workers", "Throughput (chunks/min)", "Max lag", "HTTP 429"],
-                        [[r["mode"], r["level"], r["workers"], ms(r["throughput_per_min"]), ms(r["max_lag"], 0),
+        md.append(table(["Mode", "Rate limit", "Workers", "Throughput (chunks/min)", "Lag drain time (s)",
+                         "HTTP 429"],
+                        [[r["mode"], r["level"], r["workers"], ms(r["throughput_per_min"]),
+                          ms(stats([x["duration_s"] for x in bp["runs"] if (x["mode"], x["level"], x["workers"])
+                                    == (r["mode"], r["level"], r["workers"])])),
                           ms(r["llm_429"], 0)] for r in rows]))
 
     dup = load("duplicates")
