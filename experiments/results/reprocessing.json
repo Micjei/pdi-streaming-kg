@@ -12,7 +12,7 @@
   },
   "chunks": 2323,
   "initial_build_r1": {
-    "duration_s": 4.55,
+    "duration_s": 4.52,
     "graph": {
       "entities": 1859,
       "facts": 4094,
@@ -24,14 +24,14 @@
   "rebuilds_r2": [
     {
       "rep": 0,
-      "duration_s": 2.27,
+      "duration_s": 4.35,
       "timed_out": false,
       "llm_calls_during_rebuild": 0,
       "graph": {
-        "entities": 0,
-        "facts": 0,
-        "evidence": 0,
-        "reports": 0
+        "entities": 1550,
+        "facts": 3319,
+        "evidence": 3882,
+        "reports": 115
       },
       "consistency": {
         "duplicate_entities": 0,
@@ -40,11 +40,11 @@
         "duplicate_edges": 0,
         "facts_without_evidence": 0
       },
-      "rejected_distinct": 0
+      "rejected_distinct": 4474
     },
     {
       "rep": 1,
-      "duration_s": 4.06,
+      "duration_s": 4.29,
       "timed_out": false,
       "llm_calls_during_rebuild": 0,
       "graph": {
@@ -64,7 +64,7 @@
     },
     {
       "rep": 2,
-      "duration_s": 4.41,
+      "duration_s": 4.13,
       "timed_out": false,
       "llm_calls_during_rebuild": 0,
       "graph": {
@@ -84,14 +84,14 @@
     }
   ],
   "rebuild_time_s": {
-    "mean": 3.58,
-    "sd": 1.148,
-    "min": 2.27,
-    "max": 4.41,
+    "mean": 4.257,
+    "sd": 0.114,
+    "min": 4.13,
+    "max": 4.35,
     "n": 3
   },
   "clean_build_r2": {
-    "duration_s": 4.44,
+    "duration_s": 4.38,
     "graph": {
       "entities": 1550,
       "facts": 3319,

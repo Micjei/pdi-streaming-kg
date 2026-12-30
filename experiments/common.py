@@ -214,10 +214,25 @@ def recreate_topics(topics: list[str]) -> None:
     sh(["bash", "scripts/init_topics.sh"])
 
 
-def delete_groups(groups: list[str]) -> None:
-    for g in groups:
-        kafka("/opt/kafka/bin/kafka-consumer-groups.sh", "--bootstrap-server", "localhost:9092",
-              "--delete", "--group", g)
+def delete_groups(groups: list[str], timeout: float = 90) -> None:
+    """Delete consumer groups so their consumers start again from the earliest offset.
+
+    A stopped member stays registered until its session times out (static membership, 10 s), and
+    Kafka refuses to delete a group that still has members, so retry until every group is gone.
+    """
+    deadline = time.time() + timeout
+    pending = list(groups)
+    while pending:
+        listed = kafka("/opt/kafka/bin/kafka-consumer-groups.sh", "--bootstrap-server", "localhost:9092", "--list")
+        pending = [g for g in pending if g in listed.split()]
+        for g in pending:
+            kafka("/opt/kafka/bin/kafka-consumer-groups.sh", "--bootstrap-server", "localhost:9092",
+                  "--delete", "--group", g)
+        if not pending:
+            return
+        if time.time() > deadline:
+            raise RuntimeError(f"consumer groups still present after {timeout} s: {pending}")
+        time.sleep(3)
 
 
 def clean_graph() -> None:

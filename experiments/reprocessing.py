@@ -50,6 +50,8 @@ def main() -> None:
         sh(["docker", "compose", "up", "-d", "--force-recreate", "validator", "writer"], env=env)
         res = wait_done(expected, timeout=3 * 3600)
         st = collect()
+        if st["graph"]["facts"] == 0:
+            raise RuntimeError("rebuild produced an empty graph: raw-facts were not replayed")
         g_rebuilt = export_graph()
         rebuilds.append({"rep": rep, "duration_s": res["duration_s"], "timed_out": res["timed_out"],
                          "llm_calls_during_rebuild": int(st["metrics"].get("llm_calls", 0) - llm_before),
