@@ -4,6 +4,8 @@ PDI 2026/27, project 6. A reliable streaming pipeline that extracts facts from p
 reports (CISA cybersecurity advisories) with an LLM, validates and normalizes them against
 MITRE ATT&CK, and stores them with their provenance in a Neo4j knowledge graph.
 
+**Technical report (Czech):** [`report/technicka_zprava.pdf`](report/technicka_zprava.pdf), LaTeX source in `report/main.tex`.
+
 ## Architecture
 
 ```
@@ -179,3 +181,4 @@ Labelling rules and the commands to build and evaluate both samples with `r1` an
 | `tools/` | status, DLQ summary, consistency check, label tools, LLM recorder |
 | `scripts/` | topic creation and reset |
 | `demo/` | live demo script (`DEMO.md`) and Neo4j queries |
+| `report/` | technical report (PDF and LaTeX source) |
