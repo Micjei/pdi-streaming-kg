@@ -38,3 +38,28 @@ Borderline cases, decided once so the labels are consistent:
   ("government networks" -> Government Facilities), even if the validator rejected it; a target that is
   not a sector ("journalists", "small businesses", "critical infrastructure" in general) is wrong.
 - A technique ID that is not an ATT&CK technique (`TA0010` is a tactic, not a technique) is wrong.
+
+## Manual (blind) sample
+
+`manual_sample.txt` lists 10 further reports (not in `sample.txt`) labelled by hand without any
+pre-annotation: the blind sheet hides the LLM suggestion, the validator verdict and the normalized names.
+
+```
+.venv/bin/python tools/make_label_sheet.py --reports "$(paste -sd, data/labels/manual_sample.txt)" --sheet data/labels/manual_sheet.csv --blind
+```
+
+After labelling (`label` = 1/0), the verdicts are added back and both rule versions are evaluated:
+
+```
+.venv/bin/python tools/make_label_sheet.py --reports "$(paste -sd, data/labels/manual_sample.txt)" --sheet data/labels/manual_eval_r1.csv --keep-from data/labels/manual_sheet.csv --no-context
+RULES_VERSION=r2 .venv/bin/python tools/make_label_sheet.py --reports "$(paste -sd, data/labels/manual_sample.txt)" --sheet data/labels/manual_eval_r2.csv --keep-from data/labels/manual_sheet.csv --no-context
+.venv/bin/python tools/eval_quality.py --sheet data/labels/manual_eval_r1.csv --out experiments/results/quality_manual.json
+.venv/bin/python tools/eval_quality.py --sheet data/labels/manual_eval_r2.csv --out experiments/results/quality_manual_r2.json
+```
+
+The LLM-assisted sample is evaluated with rules r2 the same way:
+
+```
+RULES_VERSION=r2 .venv/bin/python tools/make_label_sheet.py --sheet data/labels/label_sheet_r2.csv --keep-from data/labels/label_sheet.csv --no-context
+.venv/bin/python tools/eval_quality.py --sheet data/labels/label_sheet_r2.csv --out experiments/results/quality_r2.json
+```

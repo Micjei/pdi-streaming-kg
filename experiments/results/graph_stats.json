@@ -1,0 +1,583 @@
+{
+  "hardware": {
+    "cpu": "Apple M5",
+    "cores": "10",
+    "mem_bytes": "25769803776",
+    "docker": {
+      "NCPU": 10,
+      "MemTotal": 12599537664,
+      "ServerVersion": "29.8.2",
+      "OperatingSystem": "OrbStack"
+    }
+  },
+  "config": {
+    "MOCK_LATENCY_MS": "0",
+    "MOCK_CONCURRENCY": "8",
+    "USE_CACHE": "0",
+    "extractors": 4
+  },
+  "runs": [
+    {
+      "rep": 0,
+      "chunks": 2323,
+      "duration_s": 4.62,
+      "timed_out": false,
+      "graph": {
+        "entities": 1859,
+        "facts": 4094,
+        "evidence": 4702,
+        "reports": 125
+      },
+      "tables": {
+        "nodes_by_label": {
+          "Evidence": 4702,
+          "Fact": 4094,
+          "Entity": 1859,
+          "Chunk": 815,
+          "Report": 125
+        },
+        "entities_by_type": {
+          "Tool": 745,
+          "Technique": 378,
+          "Malware": 342,
+          "ThreatActor": 215,
+          "Vulnerability": 113,
+          "Country": 46,
+          "Sector": 20
+        },
+        "edges_by_type": {
+          "SUPPORTS": 4702,
+          "FROM": 4702,
+          "OBJECT": 4094,
+          "SUBJECT": 4094,
+          "USES": 3404,
+          "PART_OF": 815,
+          "TARGETS": 362,
+          "EXPLOITS": 202,
+          "ATTRIBUTED_TO": 126
+        },
+        "facts_by_predicate": {
+          "USES": 3404,
+          "TARGETS": 362,
+          "EXPLOITS": 202,
+          "ATTRIBUTED_TO": 126
+        },
+        "top_entities": [
+          {
+            "name": "red team",
+            "type": "ThreatActor",
+            "facts": 119
+          },
+          {
+            "name": "Volt Typhoon",
+            "type": "ThreatActor",
+            "facts": 111
+          },
+          {
+            "name": "Leviathan",
+            "type": "ThreatActor",
+            "facts": 81
+          },
+          {
+            "name": "Unit 29155",
+            "type": "ThreatActor",
+            "facts": 74
+          },
+          {
+            "name": "ThreatActor",
+            "type": "ThreatActor",
+            "facts": 72
+          },
+          {
+            "name": "APT38",
+            "type": "ThreatActor",
+            "facts": 71
+          },
+          {
+            "name": "Chinese state-sponsored cyber actors",
+            "type": "ThreatActor",
+            "facts": 71
+          },
+          {
+            "name": "Akira",
+            "type": "ThreatActor",
+            "facts": 69
+          },
+          {
+            "name": "SVR",
+            "type": "ThreatActor",
+            "facts": 64
+          },
+          {
+            "name": "Scattered Spider",
+            "type": "ThreatActor",
+            "facts": 63
+          },
+          {
+            "name": "Medusa",
+            "type": "ThreatActor",
+            "facts": 63
+          },
+          {
+            "name": "Spearphishing Link",
+            "type": "Technique",
+            "facts": 59
+          },
+          {
+            "name": "TrickBot",
+            "type": "Malware",
+            "facts": 56
+          },
+          {
+            "name": "Interlock",
+            "type": "ThreatActor",
+            "facts": 53
+          },
+          {
+            "name": "LockBit 3.0",
+            "type": "Malware",
+            "facts": 51
+          }
+        ],
+        "facts_per_report": {
+          "reports_with_facts": 125,
+          "mean": 33.29,
+          "median": 26,
+          "min": 1,
+          "max": 123
+        }
+      },
+      "raw_facts": 8483,
+      "valid_facts": 4848,
+      "rejected_distinct": 3635,
+      "rejected_by_reason": {
+        "generic_entity": {
+          "messages": 1078,
+          "distinct": 1076
+        },
+        "quote_not_found": {
+          "messages": 737,
+          "distinct": 735
+        },
+        "technique_not_in_attack": {
+          "messages": 693,
+          "distinct": 688
+        },
+        "type_pair_not_allowed": {
+          "messages": 647,
+          "distinct": 641
+        },
+        "sector_not_in_list": {
+          "messages": 378,
+          "distinct": 376
+        },
+        "invalid_cve": {
+          "messages": 63,
+          "distinct": 62
+        },
+        "unparseable_output": {
+          "messages": 55,
+          "distinct": 55
+        },
+        "self_reference": {
+          "messages": 2,
+          "distinct": 2
+        }
+      },
+      "rejected_share": 0.4285,
+      "mock": {
+        "requests": 2323,
+        "served": 2323,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 0,
+        "repeated": 0
+      },
+      "same_as_first_run": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      }
+    },
+    {
+      "rep": 1,
+      "chunks": 2323,
+      "duration_s": 4.39,
+      "timed_out": false,
+      "graph": {
+        "entities": 1859,
+        "facts": 4094,
+        "evidence": 4702,
+        "reports": 125
+      },
+      "tables": {
+        "nodes_by_label": {
+          "Evidence": 4702,
+          "Fact": 4094,
+          "Entity": 1859,
+          "Chunk": 815,
+          "Report": 125
+        },
+        "entities_by_type": {
+          "Tool": 745,
+          "Technique": 378,
+          "Malware": 342,
+          "ThreatActor": 215,
+          "Vulnerability": 113,
+          "Country": 46,
+          "Sector": 20
+        },
+        "edges_by_type": {
+          "SUPPORTS": 4702,
+          "FROM": 4702,
+          "SUBJECT": 4094,
+          "OBJECT": 4094,
+          "USES": 3404,
+          "PART_OF": 815,
+          "TARGETS": 362,
+          "EXPLOITS": 202,
+          "ATTRIBUTED_TO": 126
+        },
+        "facts_by_predicate": {
+          "USES": 3404,
+          "TARGETS": 362,
+          "EXPLOITS": 202,
+          "ATTRIBUTED_TO": 126
+        },
+        "top_entities": [
+          {
+            "name": "red team",
+            "type": "ThreatActor",
+            "facts": 119
+          },
+          {
+            "name": "Volt Typhoon",
+            "type": "ThreatActor",
+            "facts": 111
+          },
+          {
+            "name": "Leviathan",
+            "type": "ThreatActor",
+            "facts": 81
+          },
+          {
+            "name": "Unit 29155",
+            "type": "ThreatActor",
+            "facts": 74
+          },
+          {
+            "name": "ThreatActor",
+            "type": "ThreatActor",
+            "facts": 72
+          },
+          {
+            "name": "Chinese state-sponsored cyber actors",
+            "type": "ThreatActor",
+            "facts": 71
+          },
+          {
+            "name": "APT38",
+            "type": "ThreatActor",
+            "facts": 71
+          },
+          {
+            "name": "Akira",
+            "type": "ThreatActor",
+            "facts": 69
+          },
+          {
+            "name": "SVR",
+            "type": "ThreatActor",
+            "facts": 64
+          },
+          {
+            "name": "Scattered Spider",
+            "type": "ThreatActor",
+            "facts": 63
+          },
+          {
+            "name": "Medusa",
+            "type": "ThreatActor",
+            "facts": 63
+          },
+          {
+            "name": "Spearphishing Link",
+            "type": "Technique",
+            "facts": 59
+          },
+          {
+            "name": "TrickBot",
+            "type": "Malware",
+            "facts": 56
+          },
+          {
+            "name": "Interlock",
+            "type": "ThreatActor",
+            "facts": 53
+          },
+          {
+            "name": "LockBit 3.0",
+            "type": "Malware",
+            "facts": 51
+          }
+        ],
+        "facts_per_report": {
+          "reports_with_facts": 125,
+          "mean": 33.29,
+          "median": 26,
+          "min": 1,
+          "max": 123
+        }
+      },
+      "raw_facts": 8483,
+      "valid_facts": 4848,
+      "rejected_distinct": 3635,
+      "rejected_by_reason": {
+        "generic_entity": {
+          "messages": 1078,
+          "distinct": 1076
+        },
+        "quote_not_found": {
+          "messages": 737,
+          "distinct": 735
+        },
+        "technique_not_in_attack": {
+          "messages": 693,
+          "distinct": 688
+        },
+        "type_pair_not_allowed": {
+          "messages": 647,
+          "distinct": 641
+        },
+        "sector_not_in_list": {
+          "messages": 378,
+          "distinct": 376
+        },
+        "invalid_cve": {
+          "messages": 63,
+          "distinct": 62
+        },
+        "unparseable_output": {
+          "messages": 55,
+          "distinct": 55
+        },
+        "self_reference": {
+          "messages": 2,
+          "distinct": 2
+        }
+      },
+      "rejected_share": 0.4285,
+      "mock": {
+        "requests": 2323,
+        "served": 2323,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 0,
+        "repeated": 0
+      },
+      "same_as_first_run": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      }
+    },
+    {
+      "rep": 2,
+      "chunks": 2323,
+      "duration_s": 4.25,
+      "timed_out": false,
+      "graph": {
+        "entities": 1859,
+        "facts": 4094,
+        "evidence": 4702,
+        "reports": 125
+      },
+      "tables": {
+        "nodes_by_label": {
+          "Evidence": 4702,
+          "Fact": 4094,
+          "Entity": 1859,
+          "Chunk": 815,
+          "Report": 125
+        },
+        "entities_by_type": {
+          "Tool": 745,
+          "Technique": 378,
+          "Malware": 342,
+          "ThreatActor": 215,
+          "Vulnerability": 113,
+          "Country": 46,
+          "Sector": 20
+        },
+        "edges_by_type": {
+          "SUPPORTS": 4702,
+          "FROM": 4702,
+          "SUBJECT": 4094,
+          "OBJECT": 4094,
+          "USES": 3404,
+          "PART_OF": 815,
+          "TARGETS": 362,
+          "EXPLOITS": 202,
+          "ATTRIBUTED_TO": 126
+        },
+        "facts_by_predicate": {
+          "USES": 3404,
+          "TARGETS": 362,
+          "EXPLOITS": 202,
+          "ATTRIBUTED_TO": 126
+        },
+        "top_entities": [
+          {
+            "name": "red team",
+            "type": "ThreatActor",
+            "facts": 119
+          },
+          {
+            "name": "Volt Typhoon",
+            "type": "ThreatActor",
+            "facts": 111
+          },
+          {
+            "name": "Leviathan",
+            "type": "ThreatActor",
+            "facts": 81
+          },
+          {
+            "name": "Unit 29155",
+            "type": "ThreatActor",
+            "facts": 74
+          },
+          {
+            "name": "ThreatActor",
+            "type": "ThreatActor",
+            "facts": 72
+          },
+          {
+            "name": "Chinese state-sponsored cyber actors",
+            "type": "ThreatActor",
+            "facts": 71
+          },
+          {
+            "name": "APT38",
+            "type": "ThreatActor",
+            "facts": 71
+          },
+          {
+            "name": "Akira",
+            "type": "ThreatActor",
+            "facts": 69
+          },
+          {
+            "name": "SVR",
+            "type": "ThreatActor",
+            "facts": 64
+          },
+          {
+            "name": "Scattered Spider",
+            "type": "ThreatActor",
+            "facts": 63
+          },
+          {
+            "name": "Medusa",
+            "type": "ThreatActor",
+            "facts": 63
+          },
+          {
+            "name": "Spearphishing Link",
+            "type": "Technique",
+            "facts": 59
+          },
+          {
+            "name": "TrickBot",
+            "type": "Malware",
+            "facts": 56
+          },
+          {
+            "name": "Interlock",
+            "type": "ThreatActor",
+            "facts": 53
+          },
+          {
+            "name": "LockBit 3.0",
+            "type": "Malware",
+            "facts": 51
+          }
+        ],
+        "facts_per_report": {
+          "reports_with_facts": 125,
+          "mean": 33.29,
+          "median": 26,
+          "min": 1,
+          "max": 123
+        }
+      },
+      "raw_facts": 8483,
+      "valid_facts": 4848,
+      "rejected_distinct": 3635,
+      "rejected_by_reason": {
+        "generic_entity": {
+          "messages": 1078,
+          "distinct": 1076
+        },
+        "quote_not_found": {
+          "messages": 737,
+          "distinct": 735
+        },
+        "technique_not_in_attack": {
+          "messages": 693,
+          "distinct": 688
+        },
+        "type_pair_not_allowed": {
+          "messages": 647,
+          "distinct": 641
+        },
+        "sector_not_in_list": {
+          "messages": 378,
+          "distinct": 376
+        },
+        "invalid_cve": {
+          "messages": 63,
+          "distinct": 62
+        },
+        "unparseable_output": {
+          "messages": 55,
+          "distinct": 55
+        },
+        "self_reference": {
+          "messages": 2,
+          "distinct": 2
+        }
+      },
+      "rejected_share": 0.4285,
+      "mock": {
+        "requests": 2323,
+        "served": 2323,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 0,
+        "repeated": 0
+      },
+      "same_as_first_run": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      }
+    }
+  ],
+  "duration_s": {
+    "mean": 4.42,
+    "sd": 0.187,
+    "min": 4.25,
+    "max": 4.62,
+    "n": 3
+  }
+}

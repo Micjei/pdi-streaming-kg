@@ -3,7 +3,7 @@
 
 // 1) Entities with the same type and normalized name (alias resolution failed)
 MATCH (e:Entity)
-WITH e.type AS t, toLower(trim(e.name)) AS name, count(*) AS n WHERE n > 1
+WITH e.type AS t, coalesce(e.attack_id, toLower(trim(e.name))) AS key, count(*) AS n WHERE n > 1
 RETURN 'duplicate_entities' AS check, sum(n - 1) AS extra;
 
 // 2) Same (subject, predicate, object) stored as more than one Fact node

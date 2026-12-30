@@ -8,9 +8,18 @@ Checks, in order (the first failing check is the rejection reason):
   technique_not_in_attack, invalid_cve, sector_not_in_list   object/subject failed normalization
   self_reference         subject and object resolve to the same entity
 
-Changing any rule must bump RULES_VERSION; the reprocessing experiment replays `raw-facts`
-with new rules and compares the resulting graphs.
+Rules r2 (RULES_VERSION=r2) add what the hand-labelled sample showed r1 misses:
+  descriptive_name       an actor described instead of named ("Chinese MSS-affiliated actors",
+                         "Iranian Government-Sponsored APT", the type name "ThreatActor")
+  api_or_command         a Windows API function or command line given as a Tool/Malware
+  file_name              a bare file name given as a Tool/Malware ("update.dll", "ld.txt")
+  ...and, before alias lookup, a file extension of a known tool is dropped ("AnyDesk.exe" -> AnyDesk)
+
+The rules version is chosen by the RULES_VERSION environment variable (default r1) and is stored
+with every fact and rejection; the reprocessing experiment replays `raw-facts` with r2.
 """
+import os
+import re
 from collections import Counter
 
 from .checks import (canonical_country, canonical_sector, is_cve, is_generic, quote_in_text,
@@ -22,7 +31,30 @@ from .observability import incr, setup_logging
 from .schemas import ALLOWED_TYPES, ExtractedFact, RawFactsMessage, RejectedFact, ValidFact
 
 log = setup_logging("validator")
-RULES_VERSION = "r1"
+RULES_VERSION = os.environ.get("RULES_VERSION", "r1")
+R2 = RULES_VERSION >= "r2"
+
+# --- r2 helpers ---------------------------------------------------------------------------------
+_DESCRIPTIVE = re.compile(r"\b(actors?|hackers?|operators?|affiliates?|apt|threat ?actor|group of)\b", re.I)
+_API = re.compile(r"^(Get|Set|Create|Open|Read|Write|Reg|Nt|Zw|Virtual|Load|Find|Invoke)[A-Z]\w*[WA]?$|^[a-z]+\.exe\s+/|^cmd\s+/c", re.I)
+_FILE = re.compile(r"^[\w\-. ]+\.(dll|txt|xml|msi|bat|ps1|vbs|js|zip|rar|log|tmp|dat|cfg)$", re.I)
+_EXE = re.compile(r"\.(exe|dll)$", re.I)
+
+
+def _r2_name_checks(name: str, etype: str) -> str:
+    """Return the name to normalize (extension dropped for a known tool) or raise Rejected."""
+    if etype == "ThreatActor" and not resolve_alias(name, etype) and (
+            _DESCRIPTIVE.search(name) or name.replace(" ", "").lower() == "threatactor"):
+        raise Rejected("descriptive_name", name)
+    if etype in ("Tool", "Malware"):
+        if _API.search(name):
+            raise Rejected("api_or_command", name)
+        stem = _EXE.sub("", name)
+        if stem != name and resolve_alias(stem, etype):
+            return stem                       # "AnyDesk.exe" -> "AnyDesk"
+        if _FILE.match(name):
+            raise Rejected("file_name", name)
+    return name
 
 
 class Rejected(Exception):
@@ -34,6 +66,8 @@ class Rejected(Exception):
 def normalize_entity(name: str, etype: str) -> tuple[str, str, str | None]:
     """Return (entity_id, display_name, attack_id) or raise Rejected."""
     name = name.strip()
+    if R2:
+        name = _r2_name_checks(name, etype)
     if etype in ("ThreatActor", "Malware", "Tool"):
         hit = resolve_alias(name, etype)
         if hit:   # known to ATT&CK -> canonical name, so all aliases map to one node

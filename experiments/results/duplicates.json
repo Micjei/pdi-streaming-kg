@@ -1,0 +1,872 @@
+{
+  "hardware": {
+    "cpu": "Apple M5",
+    "cores": "10",
+    "mem_bytes": "25769803776",
+    "docker": {
+      "NCPU": 10,
+      "MemTotal": 12599537664,
+      "ServerVersion": "29.8.2",
+      "OperatingSystem": "OrbStack"
+    }
+  },
+  "args": {
+    "reps": 3,
+    "reports": 12,
+    "extractors": 2,
+    "crash_prob": 0.05,
+    "kill_every": 10,
+    "variation": 0.5
+  },
+  "reference": {
+    "chunks": 140,
+    "duration_s": 13.75,
+    "timed_out": false,
+    "kills": 0,
+    "crashes": {},
+    "chunks_processed": 140,
+    "llm_calls": 140,
+    "graph_counts": {
+      "entities": 250,
+      "facts": 309,
+      "evidence": 331,
+      "reports": 9
+    },
+    "consistency": {
+      "duplicate_entities": 0,
+      "duplicate_facts": 0,
+      "duplicate_evidence": 0,
+      "duplicate_edges": 0,
+      "facts_without_evidence": 0
+    },
+    "mock": {
+      "requests": 140,
+      "served": 140,
+      "misses": 0,
+      "rejected_429": 0,
+      "errors_500": 0,
+      "varied": 0,
+      "repeated": 0
+    }
+  },
+  "runs": [
+    {
+      "chunks": 140,
+      "duration_s": 19.16,
+      "timed_out": false,
+      "kills": 1,
+      "crashes": {
+        "extractor": 6,
+        "validator": 10
+      },
+      "chunks_processed": 146,
+      "llm_calls": 140,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 309,
+        "evidence": 331,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 0,
+        "duplicate_evidence": 0,
+        "duplicate_edges": 0,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 140,
+        "served": 140,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 0,
+        "repeated": 0
+      },
+      "cache": true,
+      "idempotent": true,
+      "rep": 0,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 6
+    },
+    {
+      "chunks": 140,
+      "duration_s": 18.97,
+      "timed_out": false,
+      "kills": 1,
+      "crashes": {
+        "validator": 9,
+        "extractor": 3,
+        "writer": 1
+      },
+      "chunks_processed": 143,
+      "llm_calls": 140,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 309,
+        "evidence": 331,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 0,
+        "duplicate_evidence": 0,
+        "duplicate_edges": 0,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 140,
+        "served": 140,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 0,
+        "repeated": 0
+      },
+      "cache": true,
+      "idempotent": true,
+      "rep": 1,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 3
+    },
+    {
+      "chunks": 140,
+      "duration_s": 16.75,
+      "timed_out": false,
+      "kills": 1,
+      "crashes": {
+        "validator": 4,
+        "extractor": 4
+      },
+      "chunks_processed": 144,
+      "llm_calls": 140,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 309,
+        "evidence": 331,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 0,
+        "duplicate_evidence": 0,
+        "duplicate_edges": 0,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 140,
+        "served": 140,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 0,
+        "repeated": 0
+      },
+      "cache": true,
+      "idempotent": true,
+      "rep": 2,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 4
+    },
+    {
+      "chunks": 140,
+      "duration_s": 24.83,
+      "timed_out": false,
+      "kills": 2,
+      "crashes": {
+        "validator": 6,
+        "extractor": 8
+      },
+      "chunks_processed": 148,
+      "llm_calls": 140,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 359,
+        "evidence": 359,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 50,
+        "duplicate_evidence": 24,
+        "duplicate_edges": 50,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 140,
+        "served": 140,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 0,
+        "repeated": 0
+      },
+      "cache": true,
+      "idempotent": false,
+      "rep": 0,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 8
+    },
+    {
+      "chunks": 140,
+      "duration_s": 34.67,
+      "timed_out": false,
+      "kills": 3,
+      "crashes": {
+        "validator": 14,
+        "extractor": 10,
+        "writer": 1
+      },
+      "chunks_processed": 150,
+      "llm_calls": 140,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 428,
+        "evidence": 428,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 119,
+        "duplicate_evidence": 93,
+        "duplicate_edges": 119,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 140,
+        "served": 140,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 0,
+        "repeated": 0
+      },
+      "cache": true,
+      "idempotent": false,
+      "rep": 1,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 10
+    },
+    {
+      "chunks": 140,
+      "duration_s": 26.55,
+      "timed_out": false,
+      "kills": 2,
+      "crashes": {
+        "extractor": 11,
+        "validator": 11
+      },
+      "chunks_processed": 151,
+      "llm_calls": 140,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 415,
+        "evidence": 415,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 106,
+        "duplicate_evidence": 80,
+        "duplicate_edges": 106,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 140,
+        "served": 140,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 0,
+        "repeated": 0
+      },
+      "cache": true,
+      "idempotent": false,
+      "rep": 2,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 11
+    },
+    {
+      "chunks": 140,
+      "duration_s": 37.16,
+      "timed_out": false,
+      "kills": 3,
+      "crashes": {
+        "extractor": 4,
+        "validator": 10,
+        "writer": 1
+      },
+      "chunks_processed": 144,
+      "llm_calls": 144,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 309,
+        "evidence": 331,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 0,
+        "duplicate_evidence": 0,
+        "duplicate_edges": 0,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 144,
+        "served": 144,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 2,
+        "repeated": 4
+      },
+      "cache": false,
+      "idempotent": true,
+      "rep": 0,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 4
+    },
+    {
+      "chunks": 140,
+      "duration_s": 24.84,
+      "timed_out": false,
+      "kills": 2,
+      "crashes": {
+        "extractor": 8,
+        "validator": 7
+      },
+      "chunks_processed": 148,
+      "llm_calls": 148,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 309,
+        "evidence": 331,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 0,
+        "duplicate_evidence": 0,
+        "duplicate_edges": 0,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 148,
+        "served": 148,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 3,
+        "repeated": 8
+      },
+      "cache": false,
+      "idempotent": true,
+      "rep": 1,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 8
+    },
+    {
+      "chunks": 140,
+      "duration_s": 24.48,
+      "timed_out": false,
+      "kills": 2,
+      "crashes": {
+        "extractor": 6,
+        "validator": 7,
+        "writer": 2
+      },
+      "chunks_processed": 146,
+      "llm_calls": 147,
+      "graph_counts": {
+        "entities": 251,
+        "facts": 310,
+        "evidence": 332,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 0,
+        "duplicate_evidence": 0,
+        "duplicate_edges": 0,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 147,
+        "served": 147,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 5,
+        "repeated": 7
+      },
+      "cache": false,
+      "idempotent": true,
+      "rep": 2,
+      "vs_reference": {
+        "extra_facts": 1,
+        "missing_facts": 0,
+        "extra_entities": 1,
+        "missing_entities": 0,
+        "identical": false
+      },
+      "redeliveries": 6
+    },
+    {
+      "chunks": 140,
+      "duration_s": 18.93,
+      "timed_out": false,
+      "kills": 1,
+      "crashes": {
+        "extractor": 6,
+        "validator": 2
+      },
+      "chunks_processed": 146,
+      "llm_calls": 147,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 350,
+        "evidence": 350,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 41,
+        "duplicate_evidence": 15,
+        "duplicate_edges": 41,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 147,
+        "served": 147,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 3,
+        "repeated": 7
+      },
+      "cache": false,
+      "idempotent": false,
+      "rep": 0,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 6
+    },
+    {
+      "chunks": 140,
+      "duration_s": 18.73,
+      "timed_out": false,
+      "kills": 1,
+      "crashes": {
+        "validator": 7,
+        "extractor": 4
+      },
+      "chunks_processed": 144,
+      "llm_calls": 144,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 370,
+        "evidence": 370,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 61,
+        "duplicate_evidence": 35,
+        "duplicate_edges": 61,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 144,
+        "served": 144,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 1,
+        "repeated": 4
+      },
+      "cache": false,
+      "idempotent": false,
+      "rep": 1,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 4
+    },
+    {
+      "chunks": 140,
+      "duration_s": 24.74,
+      "timed_out": false,
+      "kills": 2,
+      "crashes": {
+        "extractor": 7,
+        "validator": 5
+      },
+      "chunks_processed": 147,
+      "llm_calls": 147,
+      "graph_counts": {
+        "entities": 250,
+        "facts": 378,
+        "evidence": 378,
+        "reports": 9
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 69,
+        "duplicate_evidence": 43,
+        "duplicate_edges": 69,
+        "facts_without_evidence": 0
+      },
+      "mock": {
+        "requests": 147,
+        "served": 147,
+        "misses": 0,
+        "rejected_429": 0,
+        "errors_500": 0,
+        "varied": 4,
+        "repeated": 7
+      },
+      "cache": false,
+      "idempotent": false,
+      "rep": 2,
+      "vs_reference": {
+        "extra_facts": 0,
+        "missing_facts": 0,
+        "extra_entities": 0,
+        "missing_entities": 0,
+        "identical": true
+      },
+      "redeliveries": 7
+    }
+  ],
+  "table": [
+    {
+      "cache": true,
+      "idempotent": true,
+      "duplicate_facts": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "duplicate_evidence": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "duplicate_edges": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "duplicate_entities": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "extra_facts": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "missing_facts": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "extra_entities": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "llm_calls_per_chunk": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "min": 1.0,
+        "max": 1.0,
+        "n": 3
+      },
+      "redeliveries": {
+        "mean": 4.333,
+        "sd": 1.528,
+        "min": 3,
+        "max": 6,
+        "n": 3
+      },
+      "identical_to_reference": 3
+    },
+    {
+      "cache": true,
+      "idempotent": false,
+      "duplicate_facts": {
+        "mean": 91.667,
+        "sd": 36.665,
+        "min": 50,
+        "max": 119,
+        "n": 3
+      },
+      "duplicate_evidence": {
+        "mean": 65.667,
+        "sd": 36.665,
+        "min": 24,
+        "max": 93,
+        "n": 3
+      },
+      "duplicate_edges": {
+        "mean": 91.667,
+        "sd": 36.665,
+        "min": 50,
+        "max": 119,
+        "n": 3
+      },
+      "duplicate_entities": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "extra_facts": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "missing_facts": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "extra_entities": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "llm_calls_per_chunk": {
+        "mean": 1.0,
+        "sd": 0.0,
+        "min": 1.0,
+        "max": 1.0,
+        "n": 3
+      },
+      "redeliveries": {
+        "mean": 9.667,
+        "sd": 1.528,
+        "min": 8,
+        "max": 11,
+        "n": 3
+      },
+      "identical_to_reference": 3
+    },
+    {
+      "cache": false,
+      "idempotent": true,
+      "duplicate_facts": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "duplicate_evidence": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "duplicate_edges": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "duplicate_entities": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "extra_facts": {
+        "mean": 0.333,
+        "sd": 0.577,
+        "min": 0,
+        "max": 1,
+        "n": 3
+      },
+      "missing_facts": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "extra_entities": {
+        "mean": 0.333,
+        "sd": 0.577,
+        "min": 0,
+        "max": 1,
+        "n": 3
+      },
+      "llm_calls_per_chunk": {
+        "mean": 1.045,
+        "sd": 0.015,
+        "min": 1.029,
+        "max": 1.057,
+        "n": 3
+      },
+      "redeliveries": {
+        "mean": 6,
+        "sd": 2.0,
+        "min": 4,
+        "max": 8,
+        "n": 3
+      },
+      "identical_to_reference": 2
+    },
+    {
+      "cache": false,
+      "idempotent": false,
+      "duplicate_facts": {
+        "mean": 57,
+        "sd": 14.422,
+        "min": 41,
+        "max": 69,
+        "n": 3
+      },
+      "duplicate_evidence": {
+        "mean": 31,
+        "sd": 14.422,
+        "min": 15,
+        "max": 43,
+        "n": 3
+      },
+      "duplicate_edges": {
+        "mean": 57,
+        "sd": 14.422,
+        "min": 41,
+        "max": 69,
+        "n": 3
+      },
+      "duplicate_entities": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "extra_facts": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "missing_facts": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "extra_entities": {
+        "mean": 0,
+        "sd": 0.0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "llm_calls_per_chunk": {
+        "mean": 1.043,
+        "sd": 0.012,
+        "min": 1.029,
+        "max": 1.05,
+        "n": 3
+      },
+      "redeliveries": {
+        "mean": 5.667,
+        "sd": 1.528,
+        "min": 4,
+        "max": 7,
+        "n": 3
+      },
+      "identical_to_reference": 3
+    }
+  ]
+}

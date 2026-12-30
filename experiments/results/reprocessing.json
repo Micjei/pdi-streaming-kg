@@ -1,0 +1,116 @@
+{
+  "hardware": {
+    "cpu": "Apple M5",
+    "cores": "10",
+    "mem_bytes": "25769803776",
+    "docker": {
+      "NCPU": 10,
+      "MemTotal": 12599537664,
+      "ServerVersion": "29.8.2",
+      "OperatingSystem": "OrbStack"
+    }
+  },
+  "chunks": 2323,
+  "initial_build_r1": {
+    "duration_s": 4.55,
+    "graph": {
+      "entities": 1859,
+      "facts": 4094,
+      "evidence": 4702,
+      "reports": 125
+    },
+    "rejected_distinct": 3635
+  },
+  "rebuilds_r2": [
+    {
+      "rep": 0,
+      "duration_s": 2.27,
+      "timed_out": false,
+      "llm_calls_during_rebuild": 0,
+      "graph": {
+        "entities": 0,
+        "facts": 0,
+        "evidence": 0,
+        "reports": 0
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 0,
+        "duplicate_evidence": 0,
+        "duplicate_edges": 0,
+        "facts_without_evidence": 0
+      },
+      "rejected_distinct": 0
+    },
+    {
+      "rep": 1,
+      "duration_s": 4.06,
+      "timed_out": false,
+      "llm_calls_during_rebuild": 0,
+      "graph": {
+        "entities": 1550,
+        "facts": 3319,
+        "evidence": 3882,
+        "reports": 115
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 0,
+        "duplicate_evidence": 0,
+        "duplicate_edges": 0,
+        "facts_without_evidence": 0
+      },
+      "rejected_distinct": 4474
+    },
+    {
+      "rep": 2,
+      "duration_s": 4.41,
+      "timed_out": false,
+      "llm_calls_during_rebuild": 0,
+      "graph": {
+        "entities": 1550,
+        "facts": 3319,
+        "evidence": 3882,
+        "reports": 115
+      },
+      "consistency": {
+        "duplicate_entities": 0,
+        "duplicate_facts": 0,
+        "duplicate_evidence": 0,
+        "duplicate_edges": 0,
+        "facts_without_evidence": 0
+      },
+      "rejected_distinct": 4474
+    }
+  ],
+  "rebuild_time_s": {
+    "mean": 3.58,
+    "sd": 1.148,
+    "min": 2.27,
+    "max": 4.41,
+    "n": 3
+  },
+  "clean_build_r2": {
+    "duration_s": 4.44,
+    "graph": {
+      "entities": 1550,
+      "facts": 3319,
+      "evidence": 3882,
+      "reports": 115
+    }
+  },
+  "rebuilt_vs_clean_r2": {
+    "extra_facts": 0,
+    "missing_facts": 0,
+    "extra_entities": 0,
+    "missing_entities": 0,
+    "identical": true
+  },
+  "r2_vs_r1": {
+    "extra_facts": 8,
+    "missing_facts": 783,
+    "extra_entities": 1,
+    "missing_entities": 310,
+    "identical": false
+  }
+}

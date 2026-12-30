@@ -1,6 +1,8 @@
 """Graph consistency checks. Every check counts EXTRA copies, so a healthy graph gives 0 everywhere.
 
-  duplicate_entities       same type + name stored as more than one Entity node
+  duplicate_entities       same type + name stored as more than one Entity node (techniques are
+                           compared by ATT&CK id: different sub-techniques may share a name,
+                           e.g. "Domains" T1583.001 and T1584.001)
   duplicate_facts          same (subject, predicate, object) stored as more than one Fact node
   duplicate_evidence       same fact + chunk + quote stored more than once (= reprocessed message)
   duplicate_edges          same direct edge between two entities stored more than once
@@ -21,7 +23,7 @@ from pipeline.config import settings as s  # noqa: E402
 CHECKS = {
     "duplicate_entities": """
         MATCH (e:Entity)
-        WITH e.type AS t, toLower(trim(e.name)) AS name, count(*) AS n WHERE n > 1
+        WITH e.type AS t, coalesce(e.attack_id, toLower(trim(e.name))) AS key, count(*) AS n WHERE n > 1
         RETURN sum(n - 1) AS v""",
     "duplicate_facts": """
         MATCH (s:Entity)<-[:SUBJECT]-(f:Fact)-[:OBJECT]->(o:Entity)

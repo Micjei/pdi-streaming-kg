@@ -44,6 +44,8 @@ def call_llm_with_retry(client: LLMClient, limiter: RateLimiter, chunk: Chunk) -
             incr("llm_errors")
             if e.status == 429:
                 incr("llm_rejected_429")
+            if not e.retryable:
+                raise
             log.warning("LLM error on %s (%s), retrying in %.0fs", chunk.chunk_id, e, delay)
             time.sleep(delay)
             delay = min(delay * 2, MAX_BACKOFF_S)
@@ -68,9 +70,14 @@ def main() -> None:
         if from_cache:
             incr("cache_hits")
         else:
-            content, latency = call_llm_with_retry(client, limiter, chunk)
-            if settings.use_cache:
-                cache.set(key, content)   # stored BEFORE publishing, so a crash after this point reuses it
+            try:
+                content, latency = call_llm_with_retry(client, limiter, chunk)
+            except LLMError as e:   # non-retryable (e.g. 404 from the mock for an unknown request)
+                content, latency = f"LLM request failed: {e}", None
+                log.error("%s non-retryable LLM error: %s", chunk.chunk_id, e)
+            else:
+                if settings.use_cache:
+                    cache.set(key, content)   # stored BEFORE publishing, so a crash after this point reuses it
 
         try:
             facts, parse_error = ExtractionResult.model_validate_json(content).facts, None
@@ -87,7 +94,8 @@ def main() -> None:
         )
         produce_model(producer, settings.topic_raw_facts, chunk.report_id, out)
         incr("chunks_processed")
-        log.info("%s %s facts=%d%s", chunk.chunk_id, "HIT " if from_cache else f"MISS {latency / 1000:.1f}s",
+        took = "HIT " if from_cache else (f"MISS {latency / 1000:.1f}s" if latency is not None else "FAILED")
+        log.info("%s %s facts=%d%s", chunk.chunk_id, took,
                  len(facts), " PARSE-ERROR" if parse_error else "")
 
     run_consumer(consumer, handle, producer, stage="extractor")

@@ -17,6 +17,7 @@ x-pipeline-env: &pipeline-env
   CRASH_PROB: ${CRASH_PROB:-0}
   LLM_RATE_LIMIT_RPM: ${LLM_RATE_LIMIT_RPM:-0}
   LLM_BURST: ${LLM_BURST:-1}
+  RULES_VERSION: ${RULES_VERSION:-r1}
 
 services:
   kafka:
@@ -138,7 +139,18 @@ services:
     profiles: ["pipeline"]
     restart: on-failure   # a crashed worker is started again automatically
     command: ["python", "-m", "pipeline.mock_llm"]
-    environment: *pipeline-env
+    environment:
+      <<: *pipeline-env
+      # mock behaviour, see pipeline/mock_llm.py
+      MOCK_LATENCY_SCALE: ${MOCK_LATENCY_SCALE:-0.05}
+      MOCK_LATENCY_MS: ${MOCK_LATENCY_MS:--1}
+      MOCK_JITTER: ${MOCK_JITTER:-0.2}
+      MOCK_CONCURRENCY: ${MOCK_CONCURRENCY:-1}
+      MOCK_RPM: ${MOCK_RPM:-0}
+      MOCK_BURST: ${MOCK_BURST:-1}
+      MOCK_ERROR_RATE: ${MOCK_ERROR_RATE:-0}
+      MOCK_VARIATION: ${MOCK_VARIATION:-0}
+      MOCK_VARIATION_MODE: ${MOCK_VARIATION_MODE:-always}
     ports:
       - "11500:11500"
     volumes:

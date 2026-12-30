@@ -40,6 +40,8 @@ COLUMNS = ["fact_id", "alert_code", "chunk_id", "subject", "subject_type", "pred
 # Columns filled by people (label, norm_ok, note) or by the LLM-assisted pre-annotation
 # (suggested, suggested_norm, reason) are kept when the sheet is rebuilt.
 KEEP = ("label", "norm_ok", "note", "suggested", "suggested_norm", "reason")
+# Hidden in a blind sheet: anything that could steer the annotator (LLM suggestion, validator verdict).
+SUGGESTION_COLUMNS = ("suggested", "suggested_norm", "reason", "validator", "normalized", "norm_ok")
 
 
 def read_sheet(path: Path) -> list[dict]:
@@ -67,12 +69,19 @@ def load_recordings() -> dict[str, dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--reports", help="comma-separated alert codes (default: data/labels/sample.txt)")
+    ap.add_argument("--sheet", type=Path, default=SHEET, help="output sheet (default: data/labels/label_sheet.csv)")
+    ap.add_argument("--keep-from", type=Path, help="take existing labels from this sheet (default: --sheet)")
+    ap.add_argument("--blind", action="store_true",
+                    help="leave out the LLM suggestion columns, for labelling without any pre-annotation")
+    ap.add_argument("--no-context", action="store_true", help="do not (re)write data/labels/context/*.md")
     args = ap.parse_args()
     codes = args.reports or ",".join(SAMPLE.read_text().split())
+    sheet, columns = args.sheet, [c for c in COLUMNS if not (args.blind and c in SUGGESTION_COLUMNS)]
 
     existing = {}
-    if SHEET.exists():
-        existing = {r["fact_id"]: r for r in read_sheet(SHEET)}
+    source = args.keep_from or sheet
+    if source.exists():
+        existing = {r["fact_id"]: r for r in read_sheet(source)}
 
     recordings = load_recordings()
     rows, missing, parse_errors = [], [], 0
@@ -113,25 +122,28 @@ def main() -> None:
                        "evidence_quote": fact.evidence_quote, "confidence": fact.confidence,
                        "validator": verdict, "normalized": normalized}
                 for k in KEEP:   # keep what was already labelled
-                    row[k] = existing.get(fid, {}).get(k, "")
+                    if k in columns:
+                        row[k] = existing.get(fid, {}).get(k, "")
                 rows.append(row)
+                shown = "" if args.blind else f" — validator: `{verdict}`"
                 md.append(f"- `{fid}` {fact.subject} ({fact.subject_type}) **-{fact.predicate}->** "
-                          f"{fact.object} ({fact.object_type}) — validator: `{verdict}`\n"
+                          f"{fact.object} ({fact.object_type}){shown}\n"
                           f"  > {fact.evidence_quote}\n")
             if not facts:
                 md.append("\n_(no facts)_\n")
-        (LABELS / "context" / f"{code}.md").write_text("".join(md), encoding="utf-8")
+        if not args.no_context:
+            (LABELS / "context" / f"{code}.md").write_text("".join(md), encoding="utf-8")
         if recorded < len(chunks):
             missing.append(f"{code} ({recorded}/{len(chunks)} chunks recorded)")
 
-    with SHEET.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=COLUMNS)
+    with sheet.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
 
     labelled = sum(1 for r in rows if r["label"].strip())
     print(f"prompt {PROMPT_VERSION}, rules {RULES_VERSION}")
-    print(f"{len(rows)} facts written to {SHEET.relative_to(ROOT)} ({labelled} already labelled), "
+    print(f"{len(rows)} facts written to {sheet.resolve().relative_to(ROOT)} ({labelled} already labelled), "
           f"{parse_errors} unparseable outputs")
     print(f"context files in {(LABELS / 'context').relative_to(ROOT)}/")
     if missing:

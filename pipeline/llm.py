@@ -6,6 +6,7 @@ so switching between them only changes LLM_BASE_URL.
 The prompt is versioned: any change to SYSTEM_PROMPT or build_user_prompt() must bump
 PROMPT_VERSION, because the version is part of the cache key and of the provenance.
 """
+import hashlib
 import json
 import time
 from dataclasses import dataclass
@@ -138,12 +139,24 @@ def build_messages(title: str, text: str) -> list[dict]:
     ]
 
 
+def request_key(model: str, messages: list[dict]) -> str:
+    """Identifies one LLM request. The recorder stores responses under this key and the mock LLM
+    looks them up by it, so any change of model, prompt or chunk text gives a different key."""
+    canonical = json.dumps({"model": model, "messages": messages}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 class LLMError(Exception):
-    """HTTP error, timeout or rate limit. Retryable."""
+    """HTTP error, timeout or rate limit."""
 
     def __init__(self, message: str, status: int | None = None):
         super().__init__(message)
         self.status = status
+
+    @property
+    def retryable(self) -> bool:
+        """Network errors, timeouts, 429 and 5xx are worth retrying; other 4xx will fail again."""
+        return self.status is None or self.status == 429 or self.status >= 500
 
 
 @dataclass
@@ -168,7 +181,7 @@ class LLMClient:
             "messages": build_messages(title, text),
             "format": ExtractionResult.model_json_schema(),   # structured output: forces this JSON shape
             "stream": False,
-            "options": {"temperature": 0.1, "num_ctx": 8192},
+            "options": {"temperature": 0.1, "num_ctx": 8192, "num_predict": settings.llm_max_tokens},
         }
         start = time.perf_counter()
         try:

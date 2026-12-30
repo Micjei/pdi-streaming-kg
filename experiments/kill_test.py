@@ -9,6 +9,10 @@ Protections can be switched off to measure what they are worth:
   --no-cache        extractor does not reuse stored LLM outputs (redelivered chunks call the LLM again)
   --no-idempotent   writer uses random ids + CREATE instead of deterministic ids + MERGE
 
+LLM:
+  --mock            use the mock LLM (recorded responses) instead of Ollama
+  --env K=V         extra setting for the containers, e.g. --env MOCK_VARIATION=0.3 --env MOCK_RPM=60
+
 Examples (from the project root):
   .venv/bin/python experiments/kill_test.py --interval 4
   .venv/bin/python experiments/kill_test.py --crash-prob 0.2 --no-idempotent
@@ -47,6 +51,9 @@ def sh(cmd: list[str], env: dict | None = None, quiet: bool = True) -> str:
     return res.stdout or ""
 
 
+MOCK_URL = "http://mock-llm:11500"
+
+
 def compose_env(args) -> dict:
     env = os.environ.copy()
     env.update({
@@ -54,12 +61,18 @@ def compose_env(args) -> dict:
         "IDEMPOTENT_WRITES": "0" if args.no_idempotent else "1",
         "CRASH_PROB": str(args.crash_prob),
     })
+    if args.mock:
+        env["LLM_BASE_URL"] = MOCK_URL
+    for kv in args.env:
+        k, _, v = kv.partition("=")
+        env[k] = v
     return env
 
 
-def start_workers(env: dict, extractors: int) -> None:
+def start_workers(env: dict, extractors: int, mock: bool = False) -> None:
+    services = WORKERS + (["mock-llm"] if mock else [])
     sh(["docker", "compose", "up", "-d", "--build", "--force-recreate",
-        "--scale", f"extractor={extractors}", *WORKERS], env=env)
+        "--scale", f"extractor={extractors}", *services], env=env)
 
 
 def kill_random(services: list[str]) -> str | None:
@@ -89,6 +102,8 @@ def main() -> None:
     ap.add_argument("--no-idempotent", action="store_true")
     ap.add_argument("--extractors", type=int, default=1, help="number of extractor instances")
     ap.add_argument("--flush-cache", action="store_true", help="also forget stored LLM outputs before the run")
+    ap.add_argument("--mock", action="store_true", help="use the mock LLM instead of Ollama")
+    ap.add_argument("--env", action="append", default=[], metavar="K=V", help="extra container setting")
     ap.add_argument("--timeout", type=float, default=1800)
     ap.add_argument("--keep-config", action="store_true", help="do not restore default worker settings afterwards")
     args = ap.parse_args()
@@ -98,8 +113,9 @@ def main() -> None:
 
     env = compose_env(args)
     print(f"2) start workers  cache={not args.no_cache} idempotent={not args.no_idempotent} "
-          f"crash_prob={args.crash_prob} extractors={args.extractors}")
-    start_workers(env, args.extractors)
+          f"crash_prob={args.crash_prob} extractors={args.extractors} llm={'mock' if args.mock else 'ollama'} "
+          f"{' '.join(args.env)}")
+    start_workers(env, args.extractors, args.mock)
     time.sleep(5)   # let consumers join their groups
 
     print(f"3) load reports {args.reports}")
@@ -134,7 +150,8 @@ def main() -> None:
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "config": {"reports": args.reports, "interval": args.interval, "kill": kill_services,
                    "crash_prob": args.crash_prob, "cache": not args.no_cache,
-                   "idempotent": not args.no_idempotent, "extractors": args.extractors},
+                   "idempotent": not args.no_idempotent, "extractors": args.extractors,
+                   "llm": "mock" if args.mock else "ollama", "env": args.env},
         "expected_chunks": expected, "duration_s": round(duration, 1),
         "kills": kills, "status": d, "consistency": consistency, "dlq": dlq,
         "timed_out": stable < 3,
@@ -157,7 +174,8 @@ def main() -> None:
 
     if not args.keep_config:
         print("\nrestoring default worker settings...")
-        start_workers(os.environ.copy() | {"USE_CACHE": "1", "IDEMPOTENT_WRITES": "1", "CRASH_PROB": "0"}, 1)
+        defaults = {k: v for k, v in os.environ.items() if k != "LLM_BASE_URL"}
+        start_workers(defaults | {"USE_CACHE": "1", "IDEMPOTENT_WRITES": "1", "CRASH_PROB": "0"}, 1)
 
 
 if __name__ == "__main__":

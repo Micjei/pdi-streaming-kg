@@ -12,6 +12,7 @@ extracted ones. This is a known limitation of the evaluation.
 
 Usage:  .venv/bin/python tools/eval_quality.py   (writes experiments/results/quality.json)
 """
+import argparse
 import csv
 import json
 import sys
@@ -51,6 +52,8 @@ def evaluate(rows: list[dict]) -> dict:
     # norm_ok is only filled in for correct facts: a wrong fact (label 0) is wrong at stage 3 too,
     # a correct fact counts as right only if its normalization is right. Correct facts whose
     # norm_ok is still empty are left out of stage 3.
+    for r in rows:
+        r.setdefault("norm_ok", "")
     norm_rows = [r for r in valid if not as_bool(r["label"]) or as_bool(r["norm_ok"]) is not None]
     norm_good = sum(bool(as_bool(r["label"]) and as_bool(r["norm_ok"])) for r in norm_rows)
 
@@ -78,7 +81,9 @@ def evaluate(rows: list[dict]) -> dict:
         "stage_1_raw": {"facts": len(rows), "correct": correct(rows), "precision": ratio(correct(rows), len(rows))},
         "stage_2_validated": {"facts": len(valid), "correct": tp, "precision": ratio(tp, len(valid))},
         "stage_3_normalized": {"facts": len(norm_rows), "correct_and_normalized": norm_good,
-                               "precision": ratio(norm_good, len(norm_rows))},
+                               # no norm_ok filled in at all -> stage 3 was not labelled
+                               "precision": ratio(norm_good, len(norm_rows))
+                               if any(as_bool(r["norm_ok"]) is not None for r in valid) else None},
         "validator_as_filter": {
             "accepted_correct": tp, "accepted_wrong": fp, "rejected_wrong": tn, "rejected_correct": fn,
             "wrong_facts_removed": ratio(tn, tn + fp),        # share of wrong facts the validator caught
@@ -92,12 +97,17 @@ def evaluate(rows: list[dict]) -> dict:
 
 
 def main() -> None:
-    if not SHEET.exists():
-        sys.exit("label sheet not found, run tools/make_label_sheet.py first")
-    all_rows = read_sheet(SHEET)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sheet", type=Path, default=SHEET)
+    ap.add_argument("--out", type=Path, default=OUT)
+    args = ap.parse_args()
+    if not args.sheet.exists():
+        sys.exit(f"label sheet {args.sheet} not found, run tools/make_label_sheet.py first")
+    all_rows = read_sheet(args.sheet)
     res = evaluate(all_rows)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(res, indent=2))
+    res["sheet"] = str(args.sheet.resolve().relative_to(ROOT))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(res, indent=2))
 
     print(f"labelled {res['labelled_facts']}/{len(all_rows)} facts from {res['reports']} reports\n")
     for name in ("stage_1_raw", "stage_2_validated", "stage_3_normalized"):

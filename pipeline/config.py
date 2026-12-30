@@ -21,6 +21,9 @@ class Settings:
 
     llm_base_url: str = _env("LLM_BASE_URL", "http://localhost:11434")
     llm_model: str = _env("LLM_MODEL", "qwen2.5:7b")
+    # Upper bound on generated tokens. With forced JSON output a model occasionally loops forever
+    # (repeating whitespace or list items); the cap turns that into a truncated, invalid answer.
+    llm_max_tokens: int = int(_env("LLM_MAX_TOKENS", "1536"))
     # The prompt version is defined in pipeline/llm.py (PROMPT_VERSION), next to the prompt itself.
 
     # Writer: max facts per Neo4j transaction
