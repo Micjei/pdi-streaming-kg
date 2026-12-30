@@ -108,9 +108,9 @@ Mock latency 600 ms per request. Plots: `plots/backpressure_throughput.png`, `pl
 
 | Measure | Value |
 | --- | --- |
-| Initial build with r1 (s) | 4.55 |
-| Rebuild from raw-facts with r2 (s) | 3.6 ± 1.1 |
-| Clean build from scratch with r2 (s) | 4.44 |
+| Initial build with r1 (s) | 4.52 |
+| Rebuild from raw-facts with r2 (s) | 4.3 ± 0.1 |
+| Clean build from scratch with r2 (s) | 4.38 |
 | LLM calls during rebuild | 0, 0, 0 |
 | Consistency violations after rebuild | 0, 0, 0 |
 | Rebuilt graph identical to clean r2 build | True |
