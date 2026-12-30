@@ -125,6 +125,8 @@ Precision = correct facts / facts kept at that stage.
 | --- | --- | --- | --- | --- | --- |
 | LLM-assisted labels (15 reports) | r1 | 567 | 0.305 | 0.459 (314) | 0.452 |
 | LLM-assisted labels (15 reports) | r2 | 567 | 0.305 | 0.762 (189) | 0.751 |
+| manual labels (10 reports) | r1 | 80 | 0.212 | 0.696 (23) | None |
+| manual labels (10 reports) | r2 | 80 | 0.212 | 0.727 (22) | None |
 
 Rejection reasons, LLM-assisted labels (15 reports), rules r1:
 
@@ -149,3 +151,24 @@ Rejection reasons, LLM-assisted labels (15 reports), rules r2:
 | sector_not_in_list | 16 | 3 |
 | file_name | 4 | 0 |
 | invalid_cve | 3 | 0 |
+
+Rejection reasons, manual labels (10 reports), rules r1:
+
+| Rejection reason | Rejected | Of which correct |
+| --- | --- | --- |
+| generic_entity | 28 | 0 |
+| technique_not_in_attack | 11 | 1 |
+| sector_not_in_list | 9 | 0 |
+| type_pair_not_allowed | 8 | 0 |
+| quote_not_found | 1 | 0 |
+
+Rejection reasons, manual labels (10 reports), rules r2:
+
+| Rejection reason | Rejected | Of which correct |
+| --- | --- | --- |
+| generic_entity | 28 | 0 |
+| technique_not_in_attack | 10 | 1 |
+| type_pair_not_allowed | 8 | 0 |
+| sector_not_in_list | 8 | 0 |
+| descriptive_name | 3 | 0 |
+| quote_not_found | 1 | 0 |

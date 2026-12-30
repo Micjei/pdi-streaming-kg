@@ -1,0 +1,122 @@
+{
+  "labelled_facts": 80,
+  "reports": 10,
+  "stage_1_raw": {
+    "facts": 80,
+    "correct": 17,
+    "precision": 0.212
+  },
+  "stage_2_validated": {
+    "facts": 22,
+    "correct": 16,
+    "precision": 0.727
+  },
+  "stage_3_normalized": {
+    "facts": 6,
+    "correct_and_normalized": 0,
+    "precision": null
+  },
+  "validator_as_filter": {
+    "accepted_correct": 16,
+    "accepted_wrong": 6,
+    "rejected_wrong": 57,
+    "rejected_correct": 1,
+    "wrong_facts_removed": 0.905,
+    "correct_facts_kept": 0.941
+  },
+  "pre_annotation_agreement": {
+    "compared": 0,
+    "agreed": 0,
+    "rate": null,
+    "changed_by_human": []
+  },
+  "rejections_by_reason": {
+    "generic_entity": {
+      "rejected": 28,
+      "of_which_correct": 0
+    },
+    "technique_not_in_attack": {
+      "rejected": 10,
+      "of_which_correct": 1
+    },
+    "type_pair_not_allowed": {
+      "rejected": 8,
+      "of_which_correct": 0
+    },
+    "sector_not_in_list": {
+      "rejected": 8,
+      "of_which_correct": 0
+    },
+    "descriptive_name": {
+      "rejected": 3,
+      "of_which_correct": 0
+    },
+    "quote_not_found": {
+      "rejected": 1,
+      "of_which_correct": 0
+    }
+  },
+  "per_report": {
+    "AA20-296B": {
+      "facts": 11,
+      "raw_precision": 0.0,
+      "accepted": 0,
+      "validated_precision": null
+    },
+    "AA21-042A": {
+      "facts": 7,
+      "raw_precision": 0.0,
+      "accepted": 4,
+      "validated_precision": 0.0
+    },
+    "AA21-055A": {
+      "facts": 8,
+      "raw_precision": 0.0,
+      "accepted": 1,
+      "validated_precision": 0.0
+    },
+    "AA21-243A": {
+      "facts": 5,
+      "raw_precision": 1.0,
+      "accepted": 5,
+      "validated_precision": 1.0
+    },
+    "AA21-291A": {
+      "facts": 11,
+      "raw_precision": 0.364,
+      "accepted": 5,
+      "validated_precision": 0.8
+    },
+    "AA22-137A": {
+      "facts": 5,
+      "raw_precision": 0.0,
+      "accepted": 0,
+      "validated_precision": null
+    },
+    "AA22-181A": {
+      "facts": 10,
+      "raw_precision": 0.8,
+      "accepted": 7,
+      "validated_precision": 1.0
+    },
+    "AA22-265A": {
+      "facts": 10,
+      "raw_precision": 0.0,
+      "accepted": 0,
+      "validated_precision": null
+    },
+    "AA23-025A": {
+      "facts": 7,
+      "raw_precision": 0.0,
+      "accepted": 0,
+      "validated_precision": null
+    },
+    "AA23-289A": {
+      "facts": 6,
+      "raw_precision": 0.0,
+      "accepted": 0,
+      "validated_precision": null
+    }
+  },
+  "sheet": "data/labels/manual_eval_r2.csv"
+}
